@@ -67,3 +67,13 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 | I-041 | 2026-11-11 | Karte | Dunkle Karte für die Nacht | Kein grelles Display | S | 💡 |
 | I-042 | 2026-11-11 | Mehrbenutzer | QR-Code an der Patientenablage | Abschnittsliste per Scan | S | 💡 |
 | I-043 | 2026-11-11 | Übung | Jahresrückblick der Übungen | Fortschritt sichtbar | M | 💡 |
+| I-044 | 2026-11-25 | Karte | Gefahrenbereich mit Windrichtung (Gefahrgut/Brandrauch): Absperrradius und Ausbreitungskegel aus eingegebener Windrichtung | Bereitstellungsraum und Patientenablage sicher gegen den Wind planen; Kräfte sehen sofort, wo sie nicht hindürfen | M | 💡 |
+| I-045 | 2026-11-25 | Patienten | Zusammengehörige Personen verknüpfen (Familie, Kind und Elternteil, Reisegruppe) | Warnung, wenn ein Kind und seine Begleitperson in verschiedene Kliniken gehen; erleichtert die spätere Zusammenführung | M | 💡 |
+| I-046 | 2026-11-25 | Führung | Aufträge mit Rückmeldung: Auftrag an Einheit oder Abschnitt, Frist, „erledigt“ per Tipp | Kein Auftrag geht im Funkverkehr verloren; offene Aufträge erscheinen im Lage-Cockpit | M | 💡 |
+| I-047 | 2026-11-25 | Kommunikation | Kurzinfo für Presse, Bürgermeister, Behörden auf Knopfdruck (ohne Namen, nur Zahlen und freigegebene Angaben) | Anfragen von außen in einer Minute beantwortet, ohne versehentlich Patientendaten herauszugeben | S | 💡 |
+| I-048 | 2026-11-25 | Übung | Sichtungstraining mit Fallkarten: Quiz gegen mSTaRT/PRIOR mit Zeitmessung und Auswertung | Helfer üben Sichtung zwischendurch am Tablet; Fehler bei bestimmten Fragen werden sichtbar | M | 💡 |
+| I-049 | 2026-11-25 | Auswertung | Sichtungsqualität: Erstsichtung gegen Nachsichtung bzw. Klinik-Rückmeldung (Über-/Untertriage-Quote) | Zeigt nach dem Einsatz, wo zu hart oder zu weich gesichtet wurde – Grundlage für QM und Ausbildung | M | 💡 |
+| I-050 | 2026-11-25 | Bedienung | Serienanlage von Patienten aus einem Anhängekarten-Block (Nummernbereich, gleiche SK, ein Zug) | Bei vielen Leichtverletzten 20 Patienten in Sekunden angelegt statt einzeln | S | 💡 |
+| I-051 | 2026-11-25 | Mehrbenutzer | Anwesenheitsanzeige im geteilten Einsatz: wer gerade welchen Patienten bzw. Bereich geöffnet hat | Doppelbearbeitung und widersprüchliche Einträge vermeiden; man sieht, wer sich schon kümmert | L | 💡 |
+| I-052 | 2026-11-25 | Datenschutz | Sichtschutz-Schalter: Namen in allen Listen durch Nummern ersetzen, automatisch bei Bildschirmspiegelung | Bildschirm gefahrlos vor Presse, Angehörigen oder auf dem großen Monitor zeigen | S | 💡 |
+| I-053 | 2026-11-25 | Geräte | Akkuwächter: Warnung bei niedrigem Akku mit Vorschlag „Einsatz sichern / an anderes Gerät übergeben“ und Energiesparstufe | Lange Einsätze ohne Datenverlust, wenn das iPad leer wird | S | 💡 |

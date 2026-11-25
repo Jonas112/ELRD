@@ -1,0 +1,69 @@
+# Ideen-Register
+
+Alle Funktionsideen, die Claude für ELRD vorgeschlagen hat – damit nichts doppelt
+vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
+„ELRD: 10 neue Funktionsideen“).
+
+**Regeln für neue Ideen**
+
+- Vor dem Vorschlagen diese Datei, `FUNKTIONEN.md`, `FORTSCHRITT.md` und `ENTSCHEIDUNGEN.md` lesen.
+- Keine Idee, die hier schon steht – auch nicht umformuliert oder als kleine Variante.
+- Keine Idee, die schon umgesetzt ist oder die Jonas abgelehnt hat (siehe unten).
+- Jede Idee bekommt eine fortlaufende Nummer (`I-001` …), Datum, Bereich, Titel, Nutzen in 1–2 Sätzen und Aufwand (S/M/L).
+- Status: 💡 vorgeschlagen · ✅ umgesetzt (mit Schritt) · ❌ abgelehnt · ⏸️ zurückgestellt.
+- Jonas ändert den Status; Claude setzt ✅ nur, wenn ein Schritt die Idee umgesetzt hat.
+
+**Grundsätzlich abgelehnt (nicht wieder vorschlagen)**
+
+- FMS-Fahrzeugstatus in der App
+- Behandlungsplätze als eigenes Modul
+- Einsatzende, das blockiert (nur Warnung)
+- Zeichenmodus-Umschalter für Freihand
+
+## Bisherige Ideen (Stand 2026-11-25)
+
+| Nr. | Datum | Bereich | Idee | Nutzen | Aufwand | Status |
+|---|---|---|---|---|---|---|
+| I-001 | 2026-11-10 | Patienten | NFC-Anhängekarten lesen | Patient per Tag öffnen/anlegen | M | ✅ 110 |
+| I-002 | 2026-11-10 | Patienten | Vitalwerte mit Verlauf | Verschlechterung früh sehen | M | 💡 |
+| I-003 | 2026-11-10 | Patienten | Maßnahmen je Patient | Dokumentation für Übergabe | M | 💡 |
+| I-004 | 2026-11-10 | Sicherheit | Sicherheitswarnung an alle Geräte | Gefahr sofort allen melden | S | 💡 |
+| I-005 | 2026-11-10 | Karte | Gebäude- und Hallenpläne als Kartenebene | Lage in Messe, Stadion, Schule | M | 💡 |
+| I-006 | 2026-11-10 | Karte | Fotos mit Aufnahmeort auf der Karte | Bild zur Stelle | S | ✅ 111 |
+| I-007 | 2026-11-10 | Führung | Kommunikationsplan | Wer funkt mit wem | S | ✅ 112, 126 |
+| I-008 | 2026-11-10 | Bedienung | Handschuh- und Nachtmodus | Bedienbar draußen und nachts | S | ✅ 113 |
+| I-009 | 2026-11-10 | Karte | RTH-Landeplätze | Landeplatz schnell finden | M | 💡 |
+| I-010 | 2026-11-10 | Einsätze | Modus für Sanitätsdienste | Veranstaltungen planen und führen | L | 💡 |
+| I-011 | 2026-11-10 | Karte | Taktische Zeichen nach DV 102 | Normgerechte Lagekarte | M | ✅ 114 |
+| I-012 | 2026-11-10 | Karte | Polygone und Pfeile | Flächen und Bewegungen zeichnen | M | ✅ 115 |
+| I-013 | 2026-11-10 | Karte | GPX-Export für Garmin/Hundeteams | Suchgebiete aufs Gerät | M | ✅ 119–123 |
+| I-014 | 2026-11-10 | Mehrbenutzer | Beitritt nur mit Genehmigung | Kontrolle über Teilnehmer | M | ✅ 116 |
+| I-015 | 2026-11-11 | Design | Einheitliches Gestaltungssystem | Ruhiges, hochwertiges Bild | L | ✅ 127 |
+| I-016 | 2026-11-11 | Design | Feste Regel für Blätter | Vorhersehbare Bedienung | M | ✅ 128 |
+| I-017 | 2026-11-11 | Lage | Lage-Cockpit mit gruppierten offenen Punkten | Schneller erfassen | M | ✅ 129 |
+| I-018 | 2026-11-11 | iPad | Patientenliste und Patient nebeneinander | Weniger Wechseln | M | ✅ 130 |
+| I-019 | 2026-11-11 | Bedienung | Ziehen und Ablegen, Kontextmenüs | Weniger Tippen | M | ✅ 131 |
+| I-020 | 2026-11-11 | Karte | Ebenen ein-/ausblenden, Beschriftungen ohne Überlappung | Lesbare Lagekarte | M | ✅ 132 |
+| I-021 | 2026-11-11 | Bedienung | Rückgängig-Leiste und Haptik | Schnell und sicher | S | ✅ 133 |
+| I-022 | 2026-11-11 | Bedienung | Globale Suche (⌘K) | Alles in zwei Sekunden | M | ✅ 134 |
+| I-023 | 2026-11-11 | Design | Lesbarkeit: Kontraste, Mindestschrift | Lesbar bei Sonne | S | ✅ 135 |
+| I-024 | 2026-11-11 | Design | Leerzustände, Einstellungen aufgeteilt | Erklärt sich selbst | S | ✅ 136 |
+| I-025 | 2026-11-11 | Auswertung | Lagefilm (Einsatz abspielen) | Nachbesprechung, Ausbildung | M | 💡 |
+| I-026 | 2026-11-11 | Bedienung | Sprachbefehle mit Siri/App Intents | Ohne Hände | M | 💡 |
+| I-027 | 2026-11-11 | Geräte | Apple Watch als zweites Display | Zähler und Hinweise am Handgelenk | L | 💡 |
+| I-028 | 2026-11-11 | Geräte | Widgets und Steuerelemente (iOS 18) | Einsatz auf einen Blick | M | 💡 |
+| I-029 | 2026-11-11 | Lage | Großbildschirm für die Einsatzleitung (AirPlay/Monitor) | Lagebild im ELW | M | 💡 |
+| I-030 | 2026-11-11 | Karte | Lagekarte in 3D | Gelände anschaulich | S | 💡 |
+| I-031 | 2026-11-11 | Bericht | Bericht mit Deckblatt und SK-Verlauf | Professioneller Bericht | M | ✅ 137 |
+| I-032 | 2026-11-11 | Übung | Übungsleiter-Modus mit Einlagen und Punkten | Realistische Übungen | L | ✅ 138 |
+| I-033 | 2026-11-11 | Übung | Lernpfad für neue Einsatzleiter | Schnell eingearbeitet | M | ✅ 139 |
+| I-034 | 2026-11-11 | Auswertung | Einsatzstatistik je Wache/Kreisverband | Jahresbericht, QM | M | 💡 |
+| I-035 | 2026-11-11 | Einsätze | Einsatz-Vorlagen aus früheren Einsätzen | Wiederkehrende Lagen schneller | S | 💡 |
+| I-036 | 2026-11-11 | Patienten | Patientenfoto zur Wiedererkennung (lokal, verschlüsselt) | Zuordnung sicherer | M | 💡 |
+| I-037 | 2026-11-11 | Kommunikation | Sammelruf an Einheiten eines Abschnitts | Ein Funkspruch für alle | S | 💡 |
+| I-038 | 2026-11-11 | Kräfte | Ablösung planen (Einsatzzeit je Einheit) | Überlastung vermeiden | M | 💡 |
+| I-039 | 2026-11-11 | Logistik | Verbrauchsmaterial-Liste mit Nachforderung | Engpässe früh sehen | M | 💡 |
+| I-040 | 2026-11-11 | Barrierefreiheit | Muster statt nur Farbe bei SK, VoiceOver-Kurzbefehle | Für Farbenblinde | M | 💡 |
+| I-041 | 2026-11-11 | Karte | Dunkle Karte für die Nacht | Kein grelles Display | S | 💡 |
+| I-042 | 2026-11-11 | Mehrbenutzer | QR-Code an der Patientenablage | Abschnittsliste per Scan | S | 💡 |
+| I-043 | 2026-11-11 | Übung | Jahresrückblick der Übungen | Fortschritt sichtbar | M | 💡 |

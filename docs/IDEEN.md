@@ -20,7 +20,7 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 - Einsatzende, das blockiert (nur Warnung)
 - Zeichenmodus-Umschalter für Freihand
 
-## Bisherige Ideen (Stand 2026-11-25)
+## Bisherige Ideen (Stand 2026-11-26)
 
 | Nr. | Datum | Bereich | Idee | Nutzen | Aufwand | Status |
 |---|---|---|---|---|---|---|
@@ -87,3 +87,13 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 | I-061 | 2026-11-25 | Bedienung | Mehrfachauswahl in der Patientenliste: mehrere Patienten auf einmal einer Einheit, Klinik oder einem Abschnitt zuweisen bzw. SK ändern | Bei vielen Leichtverletzten (z. B. Bus mit 15 SK 3) eine Aktion statt fünfzehn | M | 💡 |
 | I-062 | 2026-11-25 | Transport | Fahrzeit statt Luftlinie zur Klinik (MapKit-Routen) in Klinikauswahl und Verteilungsvorschlag | Berücksichtigt Flüsse, Autobahnen und Berge – die „nächste“ Klinik ist oft nicht die schnellste | M | 💡 |
 | I-063 | 2026-11-25 | Mehrbenutzer | Live-Standorte der Teilnehmer im geteilten Einsatz auf der Lagekarte (freiwillig, nur während des Einsatzes, mit Funkrufname) | Einsatzleitung sieht, wo Abschnittsleiter und Sichtungsteams gerade sind – ohne Funkabfrage | L | 💡 |
+| I-064 | 2026-11-26 | Patienten | Ausweis per Kamera lesen: Name und Geburtsdatum per Texterkennung (VisionKit) in den Patienten übernehmen, Ausweisnummer wird verworfen | Ansprechbare Leichtverletzte in Sekunden mit korrekt geschriebenem Namen erfasst – weniger Tippfehler, bessere Personenauskunft | S | 💡 |
+| I-065 | 2026-11-26 | Karte | Koordinaten per langem Druck in UTM/MGRS, Grad-Minuten und Dezimalgrad anzeigen, kopieren und teilen | Punkt sofort in dem Format durchgeben, das RTH, Bergwacht, Bundeswehr oder THW verlangen – ohne Umrechnen am Funk | S | 💡 |
+| I-066 | 2026-11-26 | Führung | Lagebesprechung mit Zeitgeber und Gliederung nach Befehlsschema (Lage, Auftrag, Durchführung, Versorgung, Führung/Kommunikation), Ergebnis als Tagebucheintrag | Kurze, strukturierte Besprechungen mit den Abschnittsleitern; nichts wird vergessen und die Absprachen sind dokumentiert | S | 💡 |
+| I-067 | 2026-11-26 | Kommunikation | Sprachtafel für fremdsprachige Patienten: Standardfragen (Schmerz, Name, Allergien, wer gehört zu Ihnen?) in ca. 10 Sprachen mit Sprachausgabe und Bildsymbolen | Sichtung und Erfassung klappen auch bei Touristen oder Geflüchteten ohne Dolmetscher | M | 💡 |
+| I-068 | 2026-11-26 | Kräfte | Warteschlange im Bereitstellungsraum: eintreffende Fahrzeuge in Ankunftsreihenfolge, „nächstes Fahrzeug zur Patientenablage“ per Tipp abrufen | Der Ordnungsraum-/BR-Leiter ruft fair und schnell ab, und die Einsatzleitung sieht jederzeit, was noch im BR steht | M | 💡 |
+| I-069 | 2026-11-26 | Auswertung | Kennzahlen im Vergleich: Zeiten dieses Einsatzes (erste Sichtung, erster Transport, letzter Patient ab) neben dem Mittel früherer Einsätze bzw. Übungen gleicher Art | Zeigt bei der Nachbesprechung sofort, ob es schneller oder langsamer lief als sonst – messbarer Lernfortschritt | M | 💡 |
+| I-070 | 2026-11-26 | Bedienung | Schnellaktionen am App-Symbol (lange drücken): „Neuer Einsatz“, „Laufender Einsatz“, „Anhängekarte scannen“ | Bei der Alarmierung ein Griff vom Home-Bildschirm direkt in die richtige Aktion | S | 💡 |
+| I-071 | 2026-11-26 | Mehrbenutzer | Sichtbare Konflikte im geteilten Einsatz: ändern zwei Geräte dasselbe Feld fast gleichzeitig (z. B. SK oder Zielklinik), erscheint ein Hinweis mit beiden Werten zum Bestätigen | Kein stilles Überschreiben wichtiger Angaben – Widersprüche werden geklärt statt übersehen | L | 💡 |
+| I-072 | 2026-11-26 | Datenschutz | Datenauskunft je Person: alle gespeicherten Angaben zu einem Patienten über alle Einsätze als PDF (DSGVO Art. 15), auf Wunsch gezielt löschen | Auskunfts- und Löschanfragen von Betroffenen in Minuten statt mühsamer Suche – rechtssicher für den Träger | M | 💡 |
+| I-073 | 2026-11-26 | Geräte | Dokumentenscanner (VisionKit): Papierbelege wie Notarztprotokoll, Papier-Anhängekarte oder Übergabebogen als entzerrtes, mehrseitiges PDF am Patienten ablegen | Papier aus dem Einsatz geht nicht verloren und landet automatisch beim richtigen Patienten und im Bericht | S | 💡 |

@@ -20,7 +20,7 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 - Einsatzende, das blockiert (nur Warnung)
 - Zeichenmodus-Umschalter für Freihand
 
-## Bisherige Ideen (Stand 2026-11-26)
+## Bisherige Ideen (Stand 2026-11-27)
 
 | Nr. | Datum | Bereich | Idee | Nutzen | Aufwand | Status |
 |---|---|---|---|---|---|---|
@@ -97,3 +97,13 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 | I-071 | 2026-11-26 | Mehrbenutzer | Sichtbare Konflikte im geteilten Einsatz: ändern zwei Geräte dasselbe Feld fast gleichzeitig (z. B. SK oder Zielklinik), erscheint ein Hinweis mit beiden Werten zum Bestätigen | Kein stilles Überschreiben wichtiger Angaben – Widersprüche werden geklärt statt übersehen | L | 💡 |
 | I-072 | 2026-11-26 | Datenschutz | Datenauskunft je Person: alle gespeicherten Angaben zu einem Patienten über alle Einsätze als PDF (DSGVO Art. 15), auf Wunsch gezielt löschen | Auskunfts- und Löschanfragen von Betroffenen in Minuten statt mühsamer Suche – rechtssicher für den Träger | M | 💡 |
 | I-073 | 2026-11-26 | Geräte | Dokumentenscanner (VisionKit): Papierbelege wie Notarztprotokoll, Papier-Anhängekarte oder Übergabebogen als entzerrtes, mehrseitiges PDF am Patienten ablegen | Papier aus dem Einsatz geht nicht verloren und landet automatisch beim richtigen Patienten und im Bericht | S | 💡 |
+| I-074 | 2026-11-27 | Patienten | Vermisstenmeldungen von Angehörigen erfassen (Beschreibung, Alter, Geschlecht, Kleidung, Merkmale) und automatisch mit unbekannten Patienten abgleichen; Treffer als Vorschlag | Angehörige bekommen schneller eine Antwort, und namenlose Patienten werden früher identifiziert – auch wenn die Personenauskunft per Name nichts findet | M | 💡 |
+| I-075 | 2026-11-27 | Karte | Raumordnungs-Schablone: Patientenablage, Rettungsmittelhalteplatz, Bereitstellungsraum und Landeplatz als zusammengehörige Gruppe mit einem Tipp am Einsatzort setzen und gemeinsam verschieben oder drehen | Die Grundordnung eines MANV steht in Sekunden auf der Lagekarte statt Abschnitt für Abschnitt einzeln gesetzt | M | 💡 |
+| I-076 | 2026-11-27 | Führung | Entscheidungsprotokoll: wichtige Entscheidungen mit Begründung, verworfenen Alternativen und Lagegrundlage als eigener Eintragstyp, eigene Liste und Kapitel im Bericht | Führungsentscheidungen sind später nachvollziehbar und rechtlich belastbar dokumentiert – nicht im übrigen Tagebuch verstreut | S | 💡 |
+| I-077 | 2026-11-27 | Kommunikation | Lesebestätigung für wichtige Nachrichten im geteilten Einsatz: Einsatzleitung sieht je Teilnehmer „zugestellt / gelesen / bestätigt“ und kann Säumige erneut erinnern | Gewissheit, dass eine Anweisung bei allen Abschnittsleitern angekommen ist, ohne Funkabfrage | M | 💡 |
+| I-078 | 2026-11-27 | Übung | Beobachter-Rolle für Übungen: Schiedsrichter treten dem geteilten Einsatz bei, notieren Beobachtungen mit Zeit, Ort und Foto, für Übende unsichtbar; alles fließt in die Nachbesprechung | Mehrere Beobachter dokumentieren parallel und zeitgenau – die Nachbesprechung stützt sich auf Belege statt auf Erinnerung | L | 💡 |
+| I-079 | 2026-11-27 | Auswertung | CSV-Export der Patienten- und Einsatzdaten (wahlweise anonymisiert) für Tabellenkalkulation, ÄLRD oder Qualitätsregister | Auswertungen über Excel/Numbers ohne Abtippen; Daten gehen in Berichte von Landkreis oder Hilfsorganisation | S | 💡 |
+| I-080 | 2026-11-27 | Bedienung | Leiste „Zuletzt geöffnet“: die letzten 5 bearbeiteten Patienten bzw. Einheiten als Kurzwahl oben im Bereich, Wechsel mit einem Tipp oder Wischgeste | Beim Hin- und Herspringen zwischen wenigen Patienten kein Suchen und Scrollen mehr | S | 💡 |
+| I-081 | 2026-11-27 | Mehrbenutzer | Abgleichsstand je Teilnehmer: Anzeige „zuletzt abgeglichen vor … min“ an jedem Gerät, Warnung, wenn ein Teilnehmer länger nicht erreichbar ist | Einsatzleitung erkennt sofort, wessen Zahlen veraltet sind (Funkloch, Akku, App im Hintergrund) und fragt gezielt nach | S | 💡 |
+| I-082 | 2026-11-27 | Datenschutz | Zugriffsprotokoll: wer hat wann welchen Patienten geöffnet, exportiert, gemailt oder gedruckt (je Benutzer und Gerät), einsehbar nur für Admin | Nachweis gegenüber Datenschutzbeauftragtem und Träger; unberechtigte Zugriffe fallen auf | M | 💡 |
+| I-083 | 2026-11-27 | Geräte | Etiketten drucken (AirPrint-/Etikettendrucker): Patientennummer mit QR-Code für Habe-Beutel, Wertsachen und Begleitpapiere | Persönliche Gegenstände und Papiere bleiben eindeutig dem Patienten zugeordnet; der QR-Code öffnet den Patienten wieder in der App | S | 💡 |

@@ -20,7 +20,7 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 - Einsatzende, das blockiert (nur Warnung)
 - Zeichenmodus-Umschalter für Freihand
 
-## Bisherige Ideen (Stand 2026-11-27)
+## Bisherige Ideen (Stand 2026-11-28)
 
 | Nr. | Datum | Bereich | Idee | Nutzen | Aufwand | Status |
 |---|---|---|---|---|---|---|
@@ -107,3 +107,13 @@ vorgeschlagen wird. Jeden Abend kommen 10 neue Ideen dazu (geplante Aufgabe
 | I-081 | 2026-11-27 | Mehrbenutzer | Abgleichsstand je Teilnehmer: Anzeige „zuletzt abgeglichen vor … min“ an jedem Gerät, Warnung, wenn ein Teilnehmer länger nicht erreichbar ist | Einsatzleitung erkennt sofort, wessen Zahlen veraltet sind (Funkloch, Akku, App im Hintergrund) und fragt gezielt nach | S | 💡 |
 | I-082 | 2026-11-27 | Datenschutz | Zugriffsprotokoll: wer hat wann welchen Patienten geöffnet, exportiert, gemailt oder gedruckt (je Benutzer und Gerät), einsehbar nur für Admin | Nachweis gegenüber Datenschutzbeauftragtem und Träger; unberechtigte Zugriffe fallen auf | M | 💡 |
 | I-083 | 2026-11-27 | Geräte | Etiketten drucken (AirPrint-/Etikettendrucker): Patientennummer mit QR-Code für Habe-Beutel, Wertsachen und Begleitpapiere | Persönliche Gegenstände und Papiere bleiben eindeutig dem Patienten zugeordnet; der QR-Code öffnet den Patienten wieder in der App | S | 💡 |
+| I-084 | 2026-11-28 | Patienten | PSNV-Bedarf je Person markieren (Betroffene, Unverletzte, Angehörige, Augenzeugen) und als Liste mit Aufenthaltsort an die PSNV-Leitung übergeben | Niemand mit seelischer Belastung geht in der Lage verloren; die Notfallseelsorge weiß sofort, wen sie wo betreuen soll | M | 💡 |
+| I-085 | 2026-11-28 | Karte | Umgebungssuche auf der Lagekarte (MapKit-POI): Turnhallen, Schulen, Gemeindehäuser, Apotheken, Tankstellen im Umkreis des Einsatzorts mit Entfernung, per Tipp als Abschnitt übernehmen | Betreuungsstelle, Wärmeraum oder Sammelstelle für Unverletzte in einer Minute gefunden statt am Funk erfragt | M | 💡 |
+| I-086 | 2026-11-28 | Führung | Räumungsprognose der Patientenablage: aus bisheriger Abfahrtsrate und angeforderten Fahrzeugen hochrechnen, wann der letzte Patient je SK abtransportiert ist | Einsatzleitung sieht früh, ob die Kräfte reichen oder nachgefordert werden muss – und hat eine belastbare Zeit für die ILS | M | 💡 |
+| I-087 | 2026-11-28 | Kommunikation | Gruppennachricht ans Führungspersonal: SMS/iMessage (MFMessageComposeViewController) an hinterlegte Nummern mit Stichwort, Einsatzort-Link und Treffpunkt | LNA, OrgL und Abschnittsleiter sind mit einem Tipp informiert, wohin sie kommen sollen – ohne jeden einzeln anzurufen | S | 💡 |
+| I-088 | 2026-11-28 | Übung | Zeitraffer für Planspiele: Übung mit Faktor 2×/5×/10× laufen lassen, Erinnerungen, Nachsichtungsfristen und geplante Einlagen folgen der beschleunigten Uhr | Planbesprechungen am Tisch durchlaufen eine zweistündige Lage in 20 Minuten, ohne dass Fristen und Erinnerungen unrealistisch werden | M | 💡 |
+| I-089 | 2026-11-28 | Auswertung | Umlaufbericht je Fahrzeug: Anzahl Transporte, gebundene Zeit, Zielkliniken und Rückkehr zur Patientenablage als Tabelle im Bericht | Zeigt in der Nachbesprechung, welche Fahrzeuge mehrfach fuhren und wo Wartezeiten entstanden – Grundlage für Kostenabrechnung und Planung | M | 💡 |
+| I-090 | 2026-11-28 | Bedienung | Mehrere Fenster auf dem iPad (Split View/Stage Manager): z. B. Lagekarte und Patientenliste desselben Einsatzes gleichzeitig in zwei Fenstern, auf externem Monitor getrennt | Karte bleibt dauerhaft sichtbar, während Patienten bearbeitet werden – kein Hin- und Herschalten zwischen Bereichen | L | 💡 |
+| I-091 | 2026-11-28 | Mehrbenutzer | Persönliche Notizen im geteilten Einsatz: nur auf dem eigenen Gerät gespeichert, nicht abgeglichen, auf Wunsch später per Tipp ins Tagebuch übernehmen | Abschnittsleiter notiert Vermutungen und Zwischenstände, ohne das gemeinsame Tagebuch aller zu füllen | S | 💡 |
+| I-092 | 2026-11-28 | Datenschutz | Einsatzdatei (.elrdeinsatz) mit Passwort verschlüsseln (CryptoKit), Passwort beim Öffnen auf dem anderen Gerät | Einsatz mit Patientendaten kann per Mail, USB-Stick oder Cloud weitergegeben werden, ohne dass ein Fremder ihn lesen kann | S | 💡 |
+| I-093 | 2026-11-28 | Geräte | Ansage neuer offener Punkte und Erinnerungen per Sprachausgabe (AVSpeechSynthesizer) über AirPods/Lautsprecher, ohne Namen, abschaltbar | Einsatzleiter hört „Zwei SK‑1-Patienten warten seit 15 Minuten“, während er an der Ablage steht und nicht aufs Display schaut | S | 💡 |

@@ -35,6 +35,8 @@ public struct MissionWorkspaceView: View {
     @State private var errorMessage: String?
     /// Schritt 158: Rückfrage vor dem Erhöhen des Alarmstichworts.
     @State private var pendingRaise: Alarmstichwort?
+    /// Schritt 159: Lagemeldung direkt aus der Lageleiste.
+    @State private var showsSituationReport = false
     @State private var patientQuery = PatientListQuery()
     /// Geöffnete Patienten im Bereich (Navigation per Wert).
     @State private var path: [PatientID] = []
@@ -297,6 +299,7 @@ public struct MissionWorkspaceView: View {
         }
         .sheet(isPresented: $showsDetails) { MissionDetailsView(store: store, people: people).largeSheet() }
         .sheet(item: $reviewedAlarm) { alamosReview($0) }
+        .sheet(isPresented: $showsSituationReport) { SituationReportSheet(store: store).formSheet() }
         .alert(
             pendingRaise.map { "\($0.rawValue) auslösen?" } ?? "",
             isPresented: Binding(get: { pendingRaise != nil }, set: { if !$0 { pendingRaise = nil } }),
@@ -317,7 +320,8 @@ public struct MissionWorkspaceView: View {
     private func situationBar(layout: WorkspaceLayout, badges: WorkspaceBadges) -> some View {
         SituationBar(
             mission: store.state.mission,
-            counts: Patient.countsByTriage(store.state.patients),
+            items: barItems,
+            values: SituationBarValues.values(store.state, openItemCount: openItemCount),
             layout: layout,
             unreadMessages: badges.unreadMessages,
             account: account,
@@ -330,14 +334,50 @@ public struct MissionWorkspaceView: View {
             onMessages: { showsMessages = true },
             onReport: { showsReport = true },
             onSearch: { showsSearch = true },
-            onTriage: { category in
-                // Tipp auf einen Zähler: Patienten dieser Kategorie zeigen.
-                patientQuery = PatientListQuery(triage: category, sort: patientQuery.sort, layout: patientQuery.layout)
-                selection = .patients
-                path.removeAll()
-            },
+            onItem: handleBarItem,
             onQuickAdd: addPatient
         )
+    }
+
+    /// Schritt 159: Kacheln der Lageleiste (Einstellung je Gerät).
+    private var barItems: [SituationBarItem] {
+        (appSettings?.settings ?? AppSettings()).situationBarItems
+    }
+
+    /// Nur berechnen, wenn die Kachel „Offen“ gewählt ist.
+    private var openItemCount: Int {
+        guard barItems.contains(.openItems) else { return 0 }
+        return OpenItem.items(for: store.state, now: Date(), reminders: (appSettings?.settings ?? AppSettings()).reminders).count
+    }
+
+    /// Tipp auf eine Kachel der Lageleiste.
+    private func handleBarItem(_ item: SituationBarItem) {
+        func showPatients(_ query: PatientListQuery) {
+            patientQuery = query
+            selection = .patients
+            path.removeAll()
+        }
+        if let category = item.triage {
+            // Tipp auf einen Zähler: Patienten dieser Kategorie zeigen.
+            showPatients(PatientListQuery(triage: category, sort: patientQuery.sort, layout: patientQuery.layout))
+            return
+        }
+        switch item {
+        case .waiting: showPatients(PatientListQuery(status: .waiting, sort: patientQuery.sort, layout: patientQuery.layout))
+        case .inTransport: showPatients(PatientListQuery(status: .inTransport, sort: patientQuery.sort, layout: patientQuery.layout))
+        case .freeUnits, .placeholders:
+            path = []
+            selection = .organisation
+        case .openItems:
+            path = []
+            selection = .overview
+        case .journal:
+            path = []
+            selection = .journal
+            focusJournal = true
+        case .situationReport: showsSituationReport = true
+        default: break
+        }
     }
 
     /// Übung (Schritt 88): schmales violettes Band, damit niemand sie mit einem
@@ -705,7 +745,9 @@ public struct MissionWorkspaceView: View {
 /// Feste Leiste oben: Einsatz, Laufzeit, SK-Zähler und „+ Patient“.
 struct SituationBar: View {
     let mission: Mission
-    let counts: [Sichtungskategorie: Int]
+    /// Kacheln in eingestellter Reihenfolge (Schritt 159).
+    var items: [SituationBarItem] = SituationBarItem.standard
+    let values: [SituationBarItem: Int]
     let layout: WorkspaceLayout
     let unreadMessages: Int
     let account: AccountMenuModel?
@@ -716,7 +758,7 @@ struct SituationBar: View {
     let onMessages: () -> Void
     let onReport: () -> Void
     let onSearch: () -> Void
-    let onTriage: (Sichtungskategorie) -> Void
+    let onItem: (SituationBarItem) -> Void
     let onQuickAdd: (Sichtungskategorie) -> Void
 
     static let counterOrder: [Sichtungskategorie] = [.sk1, .sk2, .sk3, .ungesichtet]
@@ -862,9 +904,15 @@ struct SituationBar: View {
     }
 
     @ViewBuilder private func counters(compact: Bool, minWidth: CGFloat = 72) -> some View {
-        ForEach(Self.counterOrder, id: \.self) { category in
-            TriageCounterButton(category: category, count: counts[category] ?? 0, fillsWidth: compact, minWidth: minWidth) {
-                onTriage(category)
+        ForEach(items) { item in
+            if let category = item.triage {
+                TriageCounterButton(category: category, count: values[item] ?? 0, fillsWidth: compact, minWidth: minWidth) {
+                    onItem(item)
+                }
+            } else {
+                SituationBarTile(item: item, count: values[item], fillsWidth: compact, minWidth: minWidth) {
+                    onItem(item)
+                }
             }
         }
     }
@@ -925,6 +973,53 @@ struct TriageCounterButton: View {
         .hoverEffect(.highlight)
         .accessibilityLabel("\(category.displayName): \(count)")
         .accessibilityHint("Zeigt die Patienten")
+    }
+}
+
+/// Kachel der Lageleiste ohne SK-Farbe (Schritt 159): Zähler oder Schnellknopf.
+struct SituationBarTile: View {
+    let item: SituationBarItem
+    /// `nil` bei Schnellknöpfen.
+    let count: Int?
+    var fillsWidth = false
+    var minWidth: CGFloat = 72
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                Text(item.shortTitle)
+                    .font(.caption.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if item.isAction {
+                    Image(systemName: item.symbol)
+                        .font(.system(size: 22, weight: .bold))
+                        .frame(minHeight: 34)
+                } else {
+                    Text("\(count ?? 0)")
+                        .font(.system(size: 28, weight: .heavy))
+                        .monospacedDigit()
+                }
+            }
+            .foregroundStyle(item.isAction ? AnyShapeStyle(ActionFill.primary) : AnyShapeStyle(Color.primary))
+            .padding(.horizontal, Spacing.xxs)
+            .frame(minWidth: minWidth, maxWidth: fillsWidth ? .infinity : 104, minHeight: fillsWidth ? TouchTarget.comfortable : 64)
+            .background(Surface.elevated, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .hoverEffect(.highlight)
+        .accessibilityLabel(item.isAction ? item.title : "\(item.title): \(count ?? 0)")
+        .accessibilityHint(hint)
+    }
+
+    private var hint: String {
+        switch item {
+        case .waiting, .inTransport: "Zeigt die Patienten"
+        case .freeUnits, .placeholders: "Zeigt die Einheiten"
+        case .openItems: "Zeigt die Lage"
+        default: ""
+        }
     }
 }
 

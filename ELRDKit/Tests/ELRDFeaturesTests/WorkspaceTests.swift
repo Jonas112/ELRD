@@ -104,6 +104,21 @@ struct WorkspaceTests {
         #expect(NotificationPayload.decode(encoded) == .raiseAlarm(.rd4))
     }
 
+    // MARK: Schritt 159 – Lageleiste
+
+    @Test func situationBarValues() throws {
+        let store = try PreviewData.makeStore() // RD 3 (3 Platzhalter), 7 Patienten ohne Einheit
+        let values = SituationBarValues.values(store.state, openItemCount: 4)
+        #expect(values[.sk2] == 2)
+        #expect(values[.ungesichtet] == 1)
+        #expect(values[.waiting] == 7)
+        #expect(values[.inTransport] == 0)
+        #expect(values[.placeholders] == 3)
+        #expect(values[.freeUnits] == 0, "Platzhalter zählen nicht als frei")
+        #expect(values[.openItems] == 4)
+        #expect(values[.journal] == nil)
+    }
+
     @Test func notEmergencyDoctorButTransportCounts() throws {
         let store = try PreviewData.makeStore() // A-1 ist SK 1
         let first = store.state.activePatients[0]

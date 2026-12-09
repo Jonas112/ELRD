@@ -46,6 +46,14 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var gloveMode: Bool = false
     /// Schritt 156: Bildschirm im laufenden Einsatz nicht automatisch sperren.
     public var keepsScreenAwake: Bool = true
+    /// Schritt 159 (I-131): Kacheln der Lageleiste auf diesem Gerät (Rohwerte); `nil` = Standard.
+    public var situationBarItemsRaw: [String]?
+
+    /// Kacheln der Lageleiste, bereinigt (Standard: SK 1–3 und ungesichtet).
+    public var situationBarItems: [SituationBarItem] {
+        get { SituationBarItem.normalized(SituationBarItem.decodeList(situationBarItemsRaw)) }
+        set { situationBarItemsRaw = newValue == SituationBarItem.standard ? nil : newValue.map(\.rawValue) }
+    }
     /// Schritt 157 (I-141): Sichtschutz im App-Umschalter, Hinweis nach Bildschirmfotos.
     public var privacyShield: Bool = true
     /// Schritt 116: Beitritt zu eigenen geteilten Einsätzen nur nach Zulassung.
@@ -83,6 +91,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         anonymizeAfterDays = try container.decodeIfPresent(Int.self, forKey: .anonymizeAfterDays) ?? 0
         gloveMode = try container.decodeIfPresent(Bool.self, forKey: .gloveMode) ?? false
         keepsScreenAwake = try container.decodeIfPresent(Bool.self, forKey: .keepsScreenAwake) ?? defaults.keepsScreenAwake
+        situationBarItemsRaw = try? container.decodeIfPresent([String].self, forKey: .situationBarItemsRaw)
         privacyShield = try container.decodeIfPresent(Bool.self, forKey: .privacyShield) ?? defaults.privacyShield
         // Schritt 146 (E132): früheres Feld „nightMode“ wird nicht mehr gelesen – die App folgt
         // der Hell/Dunkel-Einstellung des Systems. Alte Einstellungen bleiben lesbar.

@@ -223,6 +223,16 @@ struct GeneralSettingsView: View {
                     }
                 }
                 .frame(minHeight: TouchTarget.comfortable)
+                NavigationLink {
+                    SituationBarSettingsView()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(Image(systemName: "rectangle.topthird.inset.filled"))  Lageleiste").font(.headline)
+                        Text(settings.situationBarItems.map(\.shortTitle).joined(separator: " · "))
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(minHeight: TouchTarget.comfortable)
             } header: {
                 Text("Darstellung im Einsatz")
             } footer: {
@@ -1211,5 +1221,71 @@ struct AlarmThresholdSection: View {
                 onChange(list)
             }
         )
+    }
+}
+
+/// Schritt 159 (I-131, E139): Kacheln der festen Lageleiste auf diesem Gerät wählen
+/// und ordnen. „+ Patient“ steht immer rechts daneben.
+struct SituationBarSettingsView: View {
+    @Environment(AppSettingsStore.self) private var store: AppSettingsStore?
+    @State private var errorMessage: String?
+
+    var body: some View {
+        let items = (store?.settings ?? AppSettings()).situationBarItems
+        let available = SituationBarItem.allCases.filter { !items.contains($0) }
+        List {
+            Section {
+                ForEach(items) { item in
+                    Label(item.title, systemImage: item.triage == nil ? item.symbol : "square.fill")
+                        .foregroundStyle(item.triage.map { AnyShapeStyle(Color.triage($0)) } ?? AnyShapeStyle(Color.primary))
+                        .frame(minHeight: TouchTarget.minimum)
+                }
+                .onMove { from, to in
+                    var list = items
+                    list.move(fromOffsets: from, toOffset: to)
+                    update(list)
+                }
+                .onDelete { offsets in
+                    var list = items
+                    list.remove(atOffsets: offsets)
+                    // Mindestens eine Kachel bleibt.
+                    if !list.isEmpty { update(list) }
+                }
+            } header: {
+                Text("In der Leiste (\(items.count) von höchstens \(SituationBarItem.maximumCount))")
+            } footer: {
+                Text("Ziehen ändert die Reihenfolge, Wischen entfernt. „+ Patient“ steht immer daneben. Gilt nur für dieses Gerät – so sieht z. B. die Transportorganisation „Warten“ und „Frei“, die Einsatzleitung die SK-Zähler.")
+            }
+            if !available.isEmpty {
+                Section("Hinzufügen") {
+                    ForEach(available) { item in
+                        Button {
+                            update(items + [item])
+                        } label: {
+                            Label(item.title, systemImage: "plus.circle.fill")
+                        }
+                        .disabled(items.count >= SituationBarItem.maximumCount)
+                        .frame(minHeight: TouchTarget.minimum)
+                    }
+                }
+            }
+            if items != SituationBarItem.standard {
+                Section {
+                    Button("Standard (SK 1–3, ungesichtet)") { update(SituationBarItem.standard) }
+                        .frame(minHeight: TouchTarget.minimum)
+                }
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle("Lageleiste")
+        .alert("Speichern nicht möglich", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func update(_ items: [SituationBarItem]) {
+        do { try store?.update { $0.situationBarItems = SituationBarItem.normalized(items) } } catch { errorMessage = ErrorText.message(for: error) }
     }
 }

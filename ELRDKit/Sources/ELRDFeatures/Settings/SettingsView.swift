@@ -516,10 +516,18 @@ struct MissionAidsSettingsView: View {
                     }
                 }
                 .frame(minHeight: TouchTarget.comfortable)
+                Toggle(isOn: Binding(get: { settings.privacyShield }, set: { on in save { $0.privacyShield = on } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(Image(systemName: "lock.shield"))  Sichtschutz").font(.headline)
+                        Text("Im App-Umschalter erscheint ein Deckblatt statt der Einsatzdaten. Nach einem Bildschirmfoto mit Namen kommt ein Hinweis.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(minHeight: TouchTarget.comfortable)
             } header: {
                 Text("Datenschutz")
             } footer: {
-                Text("Sichtung, Verletzungen, Verbleib und Zeiten bleiben für Bericht und Statistik. Gilt auch für geteilte Einsätze. Einzelne Einsätze: in der Einsatzliste lange drücken › „Personendaten entfernen“.")
+                Text("Sichtung, Verletzungen, Verbleib und Zeiten bleiben für Bericht und Statistik. Gilt auch für geteilte Einsätze. Einzelne Einsätze: in der Einsatzliste lange drücken › „Personendaten entfernen“. Den Sichtschutz stellt jedes Gerät für sich ein.")
             }
             Section {
                 ForEach(OpenItem.Kind.allCases, id: \.key) { kind in

@@ -30,6 +30,11 @@ public struct RootView: View {
                     .environment(environment.liveActivity)
                     .environment(environment.alamos)
                     .modifier(DisplayModeModifier(settings: environment.settings))
+                    // Schritt 157: Deckblatt im App-Umschalter.
+                    .privacyShield(enabled: environment.settings.settings.privacyShield)
+                    .overlay {
+                        if environment.demoScreen == .privacyCover { PrivacyCoverView() }
+                    }
                     // Schritt 116: neue Freigaben nur für zugelassene Personen.
                     .onChange(of: environment.settings.settings.requiresJoinApproval, initial: true) { _, required in
                         environment.cloud?.requiresJoinApproval = required

@@ -23,6 +23,8 @@ public struct AppLaunchOptions: Equatable, Sendable {
         case alamosInbox, alamosAlarm, alamosImport, alamosSettings
         /// Schritt 143: neuer FE2-Stand im übernommenen Einsatz (Hinweis bzw. Vorschau).
         case alamosUpdate, alamosUpdateReview
+        /// Schritt 157: Deckblatt im App-Umschalter.
+        case privacyCover
 
         var isAlamos: Bool { [.alamosInbox, .alamosAlarm, .alamosImport, .alamosSettings, .alamosUpdate, .alamosUpdateReview].contains(self) }
 

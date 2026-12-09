@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import ELRDDomain
 import ELRDStore
 import ELRDPersistence
@@ -50,6 +51,8 @@ public struct MissionWorkspaceView: View {
     @Environment(\.attachmentStore) private var attachments
     /// Schritt 109: Lagebild wird gerade erstellt (MapKit braucht einen Moment).
     @State private var snapshotInProgress = false
+    /// Schritt 157: Hinweis nach einem Bildschirmfoto mit Personendaten.
+    @State private var showsScreenshotNotice = false
 
     public init(
         store: MissionStore,
@@ -225,7 +228,27 @@ public struct MissionWorkspaceView: View {
             }
         }
         // Schritt 151: neuer FE2-Einsatz, während dieser Einsatz offen ist → Leiste.
-        .overlay(alignment: .bottom) { notifiedAlarmBar }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                screenshotNoticeBar
+                notifiedAlarmBar
+            }
+        }
+        // Schritt 157: Bildschirmfoto mit Personendaten → Hinweis (das Foto selbst lässt sich nicht verhindern).
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.userDidTakeScreenshotNotification)) { _ in
+            guard PrivacyShieldPolicy.warnsAfterScreenshot(
+                enabled: appSettings?.settings.privacyShield ?? true,
+                missionAnonymized: store.state.mission.anonymizedAt != nil,
+                patients: store.state.activePatients
+            ) else { return }
+            Haptics.warning()
+            withAnimation(reduceMotion ? nil : .snappy) { showsScreenshotNotice = true }
+        }
+        .task(id: showsScreenshotNotice) {
+            guard showsScreenshotNotice else { return }
+            try? await Task.sleep(for: .seconds(12))
+            withAnimation(reduceMotion ? nil : .snappy) { showsScreenshotNotice = false }
+        }
         // Schritt 84: angetippte Mitteilung dieses Einsatzes → zum Punkt.
         .onChange(of: NotificationInbox.shared.pending, initial: true) {
             guard let route = NotificationInbox.shared.take(for: store.missionID) else { return }
@@ -378,6 +401,22 @@ public struct MissionWorkspaceView: View {
     private var linkedAlarm: AlamosAlarm? {
         guard let alamos, let reference = store.state.mission.externalAlarm, !store.state.mission.isClosed else { return nil }
         return alamos.alarms.first { $0.externalId == reference.externalID }
+    }
+
+    /// Schritt 157: Hinweis nach einem Bildschirmfoto, auf dem Personendaten sein können.
+    @ViewBuilder private var screenshotNoticeBar: some View {
+        if showsScreenshotNotice {
+            NoticeBar(
+                title: "Bildschirmfoto mit Patientendaten",
+                message: "Das Foto liegt in der Fotomediathek und wird ggf. mit iCloud abgeglichen. Nicht weitergeben und nach Gebrauch löschen.",
+                systemImage: "exclamationmark.shield.fill",
+                iconColor: StatusText.warning
+            ) {
+                withAnimation(reduceMotion ? nil : .snappy) { showsScreenshotNotice = false }
+            }
+            .padding(Spacing.l)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
     }
 
     /// Schritt 151: Leiste für einen angetippten neuen FE2-Einsatz; „Ansehen“ wechselt zur

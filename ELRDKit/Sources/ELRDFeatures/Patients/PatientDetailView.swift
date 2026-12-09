@@ -36,6 +36,8 @@ struct PatientDetailView: View {
     @State private var showsIVENA = false
     /// ATMIST-Übergabe (Schritt 97).
     @State private var showsHandover = false
+    /// Doppelt erfasste Patienten zusammenführen (Schritt 162).
+    @State private var showsMerge = AppLaunchOptions.current.demoScreen == .patientMerge
     /// Geführte Sichtung (Schritt 87).
     @State private var showsTriageGuide = AppLaunchOptions.current.demoScreen == .triageGuide
     @State private var tagText = ""
@@ -184,6 +186,11 @@ struct PatientDetailView: View {
                     editsTag = true
                 }
                 .disabled(!canEdit)
+                Button("Mit anderem Patienten zusammenführen …", systemImage: "arrow.triangle.merge") {
+                    save()
+                    showsMerge = true
+                }
+                .disabled(!canEdit || store.state.patients.active.count < 2)
                 Button("Patient löschen …", systemImage: "trash", role: .destructive) { confirmsDelete = true }
                     .disabled(!canEdit)
             } label: {
@@ -197,6 +204,12 @@ struct PatientDetailView: View {
                     subject: "Übergabe Patient \(patient.number)",
                     footnote: "ATMIST: Alter, Zeit, Mechanismus, Verletzungen, Zeichen, Therapie. Enthält den Namen, falls bekannt – nur an Klinik oder Transportbesatzung weitergeben."
                 )
+                .largeSheet()
+            }
+            .sheet(isPresented: $showsMerge) {
+                PatientMergeSheet(store: store, patientID: patientID) { keptID in
+                    merged(into: keptID)
+                }
                 .largeSheet()
             }
         }
@@ -389,6 +402,17 @@ struct PatientDetailView: View {
                 ForEach(hints, id: \.self) { hint in
                     Label(hint, systemImage: "info.circle.fill")
                         .font(.callout).foregroundStyle(StatusText.warning)
+                }
+                if !hints.isEmpty, canEdit {
+                    Button {
+                        save()
+                        showsMerge = true
+                    } label: {
+                        Label("Doppelt erfasst? Zusammenführen …", systemImage: "arrow.triangle.merge")
+                            .font(.callout.weight(.semibold))
+                            .frame(minHeight: TouchTarget.minimum)
+                    }
+                    .buttonStyle(.bordered)
                 }
             }
             .disabled(!canEdit)
@@ -854,6 +878,17 @@ struct PatientDetailView: View {
         guard let index = order.firstIndex(of: patientID), order.indices.contains(index + offset) else { return }
         save()
         onNavigate(order[index + offset])
+    }
+
+    /// Nach dem Zusammenführen: Formular neu füllen bzw. zum bleibenden Patienten wechseln.
+    private func merged(into keptID: PatientID) {
+        if keptID == patientID {
+            form = patient.map(PatientEditForm.init(patient:))
+            saveState = .saved
+        } else {
+            form = nil
+            onNavigate(keptID)
+        }
     }
 
     private func delete() {

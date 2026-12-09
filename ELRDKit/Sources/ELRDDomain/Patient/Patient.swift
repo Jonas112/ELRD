@@ -61,6 +61,10 @@ public struct Patient: VersionedEntity, MissionScoped {
     public var registrationState: HospitalRegistrationState
     public private(set) var outcome: PatientOutcome?
 
+    /// Schritt 162 (I-144): Patient, in den dieser doppelt erfasste Eintrag
+    /// zusammengeführt wurde. Nur bei weich gelöschten Patienten gesetzt.
+    public var mergedInto: PatientID? = nil
+
     public init(
         id: PatientID = PatientID(),
         missionID: MissionID,
@@ -290,6 +294,11 @@ public extension Patient {
     /// werden dabei nicht wiederhergestellt.
     mutating func resetOutcome() {
         outcome = nil
+    }
+
+    /// Nur für das Zusammenführen (Schritt 162): Abschluss direkt übernehmen.
+    internal mutating func replaceOutcomeForMerge(_ value: PatientOutcome?) {
+        outcome = value
     }
 
     /// Setzt eine Zielklinik. Beim Wechsel der Klinik beginnt die Anmeldung von vorn.

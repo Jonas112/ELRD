@@ -350,6 +350,50 @@ public struct DeletePatient: MissionCommand {
     }
 }
 
+/// Führt zwei doppelt erfasste Patienten zusammen (Schritt 162, I-144, E139).
+///
+/// Die Entscheidungen werden auf den aktuellen Stand beider Patienten angewendet
+/// (falls ein anderes Gerät inzwischen etwas geändert hat). Der zweite Patient
+/// wird weich gelöscht, bleibt im Papierkorb und verweist auf den ersten.
+/// Das Protokoll nennt nur Nummern (E25).
+public struct MergePatients: MissionCommand {
+    public let keptID: PatientID
+    public let otherID: PatientID
+    public let choices: [PatientMerge.Field: PatientMerge.Choice]
+
+    public init(_ merge: PatientMerge) {
+        self.keptID = merge.kept.id
+        self.otherID = merge.other.id
+        self.choices = merge.choices
+    }
+
+    @discardableResult
+    public func execute(_ draft: inout MissionDraft) throws -> Patient {
+        guard let kept = draft.get(Patient.self, id: keptID), !kept.isDeleted,
+              let other = draft.get(Patient.self, id: otherID), !other.isDeleted else {
+            throw CommandError.notFound(.patient)
+        }
+        guard keptID != otherID else { throw CommandError.invalid("Ein Patient lässt sich nicht mit sich selbst zusammenführen.") }
+        let merge = PatientMerge(kept: kept, other: other, choices: choices)
+        let result = merge.merged(at: draft.context.now)
+        if let tag = result.tagNumber,
+           let owner = draft.active(Patient.self).first(where: { $0.id != keptID && $0.id != otherID && $0.tagNumber == tag }) {
+            throw CommandError.invalid("Karte \(tag) gehört schon zu Patient \(owner.number).")
+        }
+        let keptPatientID = keptID
+        let updated = try draft.update(Patient.self, id: keptID) { $0 = result }
+        try draft.update(Patient.self, id: otherID) { $0.mergedInto = keptPatientID }
+        try draft.delete(Patient.self, id: otherID)
+        let renumbered = updated.number != kept.number ? ", Nummer jetzt \(updated.number)" : ""
+        draft.log(
+            .patient,
+            "Patient \(other.number) mit Patient \(kept.number) zusammengeführt (doppelt erfasst\(renumbered))",
+            subject: .patient(keptID)
+        )
+        return updated
+    }
+}
+
 /// Löscht einen Einsatz (weich: er verschwindet aus der Liste, bleibt aber für
 /// Synchronisation und Wiederherstellung erhalten). Auch für beendete Einsätze.
 public struct DeleteMission: MissionCommand {

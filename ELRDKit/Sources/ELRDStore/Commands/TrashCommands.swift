@@ -41,7 +41,11 @@ public extension MissionState {
     var trash: [TrashItem] {
         var items: [TrashItem] = []
         for patient in patients where patient.isDeleted {
-            items.append(Self.item(.patient, patient.id.rawValue, "Patient \(patient.number) · \(patient.triage.shortName)", patient.metadata))
+            // Schritt 162: zusammengeführte Patienten mit Hinweis auf den bleibenden.
+            let merged = patient.mergedInto
+                .flatMap { id in patients.first { $0.id == id } }
+                .map { " · zusammengeführt in \($0.number)" } ?? ""
+            items.append(Self.item(.patient, patient.id.rawValue, "Patient \(patient.number) · \(patient.triage.shortName)\(merged)", patient.metadata))
         }
         for entry in journal where entry.isDeleted && entry.origin != .automatic {
             let text = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -78,6 +82,10 @@ public struct RestoreDeleted: MissionCommand {
         case .patient:
             let id = PatientID(entityID)
             try draft.restore(Patient.self, id: id)
+            // Wiederhergestellt gilt er wieder als eigener Patient (Angaben bleiben auch beim anderen).
+            if draft.get(Patient.self, id: id)?.mergedInto != nil {
+                try draft.update(Patient.self, id: id) { $0.mergedInto = nil }
+            }
             if let patient = draft.get(Patient.self, id: id) {
                 draft.log(.patient, "Patient \(patient.number) wiederhergestellt", subject: .patient(id))
             }

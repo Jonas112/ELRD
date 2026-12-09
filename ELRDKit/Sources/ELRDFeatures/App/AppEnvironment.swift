@@ -25,6 +25,8 @@ public struct AppLaunchOptions: Equatable, Sendable {
         case alamosUpdate, alamosUpdateReview
         /// Schritt 157: Deckblatt im App-Umschalter.
         case privacyCover
+        /// I-144: Patienten zusammenführen; I-145: Großausdruck der Lagekarte.
+        case patientMerge, mapPoster
 
         var isAlamos: Bool { [.alamosInbox, .alamosAlarm, .alamosImport, .alamosSettings, .alamosUpdate, .alamosUpdateReview].contains(self) }
 
@@ -37,13 +39,13 @@ public struct AppLaunchOptions: Equatable, Sendable {
         /// Bereich, in dem der Arbeitsbereich startet.
         var initialWorkspaceSection: WorkspaceSection {
             if [.patients, .patientTiles, .transportBoard, .whereabouts].contains(self) || opensPatient { return .patients }
-            if [.map, .mapCollapsed, .mapTopo, .mapObject, .mapDrawing, .mapSigns, .mapPath, .mapExport].contains(self) { return .map }
+            if [.map, .mapCollapsed, .mapTopo, .mapObject, .mapDrawing, .mapSigns, .mapPath, .mapExport, .mapPoster].contains(self) { return .map }
             if [.journal, .journalEntry, .journalNew, .protocolLog, .missionTimeline, .debrief].contains(self) { return .journal }
             return [.sections, .addUnit, .addPlaceholder, .replacePlaceholder].contains(self) ? .organisation : .overview
         }
 
         /// Bildschirme, die direkt einen Patienten öffnen.
-        var opensPatient: Bool { [.patientDetail, .injuries, .unitPicker, .triageGuide, .patientDetailPerson, .patientDetailCondition, .patientDetailTransport].contains(self) }
+        var opensPatient: Bool { [.patientDetail, .injuries, .unitPicker, .triageGuide, .patientMerge, .patientDetailPerson, .patientDetailCondition, .patientDetailTransport].contains(self) }
     }
 
     public let demoScreen: DemoScreen?

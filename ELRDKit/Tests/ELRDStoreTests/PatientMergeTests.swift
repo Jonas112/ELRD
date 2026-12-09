@@ -91,10 +91,9 @@ struct PatientMergeTests {
         let second = try store.perform(AddPatient(triage: .sk3))
         try store.perform(EditPatient(patientID: second.id) { $0.notes = "Schmerzen Knie" })
 
-        var merge = try #require(PatientMerge(
-            try #require(store.state.patients.first { $0.id == first.id }),
-            try #require(store.state.patients.first { $0.id == second.id })
-        ))
+        let a = try #require(store.state.patients.first { $0.id == first.id })
+        let b = try #require(store.state.patients.first { $0.id == second.id })
+        var merge = try #require(PatientMerge(a, b))
         #expect(merge.conflicts == [.number, .notes], "gleiche SK ist kein Widerspruch")
         merge.choices[.number] = .other
         merge.choices[.notes] = .both
@@ -115,10 +114,9 @@ struct PatientMergeTests {
         let second = try store.perform(AddPatient(triage: .sk3))
         try store.perform(AssignUnit(patientID: second.id, unitID: ktw.id))
 
-        let merge = try #require(PatientMerge(
-            try #require(store.state.patients.first { $0.id == first.id }),
-            try #require(store.state.patients.first { $0.id == second.id })
-        ))
+        let a = try #require(store.state.patients.first { $0.id == first.id })
+        let b = try #require(store.state.patients.first { $0.id == second.id })
+        let merge = try #require(PatientMerge(a, b))
         #expect(!merge.conflicts.contains(.outcome), "nur einer hat einen Abschluss")
         let kept = try store.perform(MergePatients(merge))
         #expect(kept.status == .released)

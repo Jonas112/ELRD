@@ -242,6 +242,16 @@ enum DemoMissions {
         for item in ChecklistTemplate.standard.items.prefix(4) {
             try running.perform(CheckChecklistItem(item))
         }
+        // Schritt 164: Einsatzstelle ohne Leitung mit vielen Einheiten – die Einsatzleitung führt zu viele direkt.
+        if environment.demoScreen == .spanOfControl {
+            for index in 1...5 {
+                _ = try running.perform(AddTemporaryUnit(callsign: "RK Nachbarkreis \(index)/83", type: index.isMultiple(of: 2) ? .ktw : .rtw, sectionID: scene.id))
+            }
+        }
+        // Schritt 165: Hitze von Hand gewählt (Apple Wetter gibt es in der Vorschau nicht).
+        if environment.demoScreen == .catering {
+            try running.perform(SetMissionWeather(MissionWeather(manualStress: .heat, observedAt: now), isAutomatic: false))
+        }
         // Schritt 143: laufender Einsatz stammt aus FE2, dort gibt es schon einen neuen Stand.
         if environment.demoScreen == .alamosUpdate || environment.demoScreen == .alamosUpdateReview {
             try running.perform(LinkExternalAlarm(alarm: AlamosDemo.importedBus(now: now)))

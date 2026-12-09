@@ -573,6 +573,22 @@ struct MissionAidsSettingsView: View {
             AlarmThresholdSection(thresholds: settings.reminders.effectiveAlarmThresholds, isCustom: settings.reminders.alarmThresholds != nil) { thresholds in
                 save { $0.reminders.alarmThresholds = thresholds }
             }
+            // Schritt 164 (I-176): Führungsspanne.
+            Section {
+                Stepper(value: Binding(get: { settings.reminders.spanOfControlLimit }, set: { value in
+                    save { $0.reminders.spanOfControlLimit = max(0, min(12, value)) }
+                }), in: 0...12) {
+                    Text(settings.reminders.spanOfControlLimit == 0 ? "Hinweis aus" : "Hinweis ab mehr als \(settings.reminders.spanOfControlLimit)")
+                }
+                .frame(minHeight: TouchTarget.minimum)
+            } header: {
+                Text("Führungsspanne")
+            } footer: {
+                Text("Führt die Einsatzleitung oder eine Abschnittsleitung mehr Einheiten bzw. Abschnittsleitungen direkt, schlägt die Lage vor, einen Abschnitt zu teilen oder eine Leitung einzusetzen. Gezählt werden alle Abschnitte, nur eingetroffene Fahrzeuge; ohne Abschnittsleitung führt die Einsatzleitung die Einheiten selbst.")
+            }
+            CateringSettingsSection(catering: settings.reminders.catering) { catering in
+                save { $0.reminders.catering = catering }
+            }
             Section {
                 Picker(selection: Binding(
                     get: { settings.triageAlgorithm },
@@ -1356,5 +1372,63 @@ struct TeachingCaseLibraryView: View {
 
     private func save(_ change: (inout AppSettings) -> Void) {
         do { try store?.update(change) } catch { errorMessage = ErrorText.message(for: error) }
+    }
+}
+
+/// Verpflegung der eigenen Kräfte (Schritt 165, I-177): ab wann erinnert wird,
+/// Trinkmenge, Temperaturgrenzen.
+struct CateringSettingsSection: View {
+    let catering: CateringSettings
+    let onChange: (CateringSettings) -> Void
+
+    var body: some View {
+        Section {
+            picker("Getränke ab", value: catering.drinksAfterMinutes, choices: CateringSettings.delayChoices) { $0.drinksAfterMinutes = $1 }
+            picker("Bei Hitze Getränke ab", value: catering.heatDrinksAfterMinutes, choices: CateringSettings.delayChoices.filter { $0 > 0 }) { $0.heatDrinksAfterMinutes = $1 }
+            picker("Warme Mahlzeit ab", value: catering.mealAfterMinutes, choices: CateringSettings.delayChoices) { $0.mealAfterMinutes = $1 }
+            picker("Danach erneut alle", value: catering.repeatMinutes, choices: CateringSettings.repeatChoices) { $0.repeatMinutes = $1 }
+            stepper("Trinkmenge je Kraft und Stunde", value: catering.deciliterPerPersonHour, range: 1...15,
+                    text: "\(formatLiters(catering.deciliterPerPersonHour)) l") { $0.deciliterPerPersonHour = $1 }
+            stepper("Hitze ab", value: catering.heatFromCelsius, range: 15...40, text: "\(catering.heatFromCelsius) °C") { $0.heatFromCelsius = $1 }
+            stepper("Kälte bis", value: catering.coldUpToCelsius, range: -20...15, text: "\(catering.coldUpToCelsius) °C") { $0.coldUpToCelsius = $1 }
+            stepper("Besatzung ohne Angabe", value: catering.assumedCrewPerUnit, range: 0...9, text: "\(catering.assumedCrewPerUnit) je Fahrzeug") { $0.assumedCrewPerUnit = $1 }
+            if catering != CateringSettings() {
+                Button("Standard wiederherstellen") { onChange(CateringSettings()) }
+                    .frame(minHeight: TouchTarget.minimum)
+            }
+        } header: {
+            Text("Verpflegung der Kräfte")
+        } footer: {
+            Text("Erinnerung unter „Offene Punkte“, gerechnet ab Einsatzbeginn bzw. der letzten Anforderung. Bei Hitze doppelte Trinkmenge. Die Temperatur kommt von Apple Wetter am Einsatzort oder wird im Blatt „Verpflegung“ von Hand gewählt.")
+        }
+    }
+
+    private func formatLiters(_ deciliters: Int) -> String {
+        (Double(deciliters) / 10).formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "de_DE")))
+    }
+
+    private func picker(_ title: String, value: Int, choices: [Int], set: @escaping (inout CateringSettings, Int) -> Void) -> some View {
+        Picker(title, selection: Binding(get: { value }, set: { new in
+            var updated = catering
+            set(&updated, new)
+            onChange(updated)
+        })) {
+            ForEach(Array(Set(choices + [value])).sorted(), id: \.self) { minutes in
+                Text(minutes == 0 ? "Aus" : (minutes % 60 == 0 ? "\(minutes / 60) h" : "\(minutes) min")).tag(minutes)
+            }
+        }
+        .frame(minHeight: TouchTarget.minimum)
+    }
+
+    private func stepper(_ title: String, value: Int, range: ClosedRange<Int>, text: String,
+                         set: @escaping (inout CateringSettings, Int) -> Void) -> some View {
+        Stepper(value: Binding(get: { value }, set: { new in
+            var updated = catering
+            set(&updated, min(range.upperBound, max(range.lowerBound, new)))
+            onChange(updated)
+        }), in: range) {
+            LabeledContent(title) { Text(text).monospacedDigit() }
+        }
+        .frame(minHeight: TouchTarget.minimum)
     }
 }

@@ -9,6 +9,7 @@ struct DebriefSheet: View {
     let store: MissionStore
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(OpenItemResponseRecorder.self) private var recorder: OpenItemResponseRecorder?
     @State private var draft: MissionDebrief
     @State private var errorMessage: String?
     @State private var showsShare = false
@@ -51,6 +52,7 @@ struct DebriefSheet: View {
                         }
                     }
                 }
+                responseSection(start: state.mission.startedAt)
                 field("Teilnehmende", text: $draft.participants, prompt: "Wer war bei der Nachbesprechung dabei?")
                 field("Was lief gut", text: $draft.wentWell, prompt: "z. B. schnelle Sichtung, klare Funkdisziplin")
                 field("Was verbessern", text: $draft.toImprove, prompt: "z. B. Bereitstellungsraum zu spät eingerichtet")
@@ -87,6 +89,47 @@ struct DebriefSheet: View {
                 )
                 .largeSheet()
             }
+        }
+    }
+
+    /// Schritt 166 (I-179): Reaktionszeit auf offene Punkte – übernommen (abgeglichen, im
+    /// Bericht) oder vom Protokoll dieses Geräts.
+    @ViewBuilder
+    private func responseSection(start: Date) -> some View {
+        let local = recorder?.stats(for: store.missionID) ?? []
+        let shown = draft.responseTimes ?? []
+        Section {
+            if shown.isEmpty {
+                Text(local.isEmpty
+                    ? "Auf diesem Gerät wurden für diesen Einsatz keine offenen Punkte aufgezeichnet."
+                    : "Auf diesem Gerät liegen \(local.reduce(0) { $0 + $1.count }) offene Punkte vor. Übernehmen, um sie in der Nachbesprechung und im Bericht zu zeigen.")
+                    .foregroundStyle(.secondary)
+            } else {
+                ForEach(shown) { stat in
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(stat.title).font(.headline)
+                        Text(stat.summaryLine(missionStart: start).replacingOccurrences(of: "\(stat.title): ", with: ""))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    .padding(.vertical, Spacing.xxs)
+                    .accessibilityElement(children: .combine)
+                }
+                if let date = draft.responseTimesRecordedAt {
+                    Text("Übernommen \(date.formatted(date: .numeric, time: .shortened))").font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            if !local.isEmpty, local != shown {
+                Button(shown.isEmpty ? "Von diesem Gerät übernehmen" : "Mit Stand dieses Geräts ersetzen") {
+                    draft.responseTimes = local
+                    draft.responseTimesRecordedAt = Date()
+                }
+                .frame(minHeight: TouchTarget.minimum)
+            }
+        } header: {
+            Text("Reaktion auf offene Punkte")
+        } footer: {
+            Text("Zeit vom Entstehen eines offenen Punkts bis er erledigt oder abgehakt war, je Art: Median und längste Zeit. Gemessen auf diesem Gerät, solange der Einsatz geöffnet war – am aussagekräftigsten auf dem Gerät der Einsatzleitung. Übernommen wird nur die Auswertung, ohne Patienten.")
         }
     }
 

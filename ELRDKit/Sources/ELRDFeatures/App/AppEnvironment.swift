@@ -27,6 +27,8 @@ public struct AppLaunchOptions: Equatable, Sendable {
         case privacyCover
         /// I-144: Patienten zusammenführen; I-145: Großausdruck der Lagekarte.
         case patientMerge, mapPoster
+        /// I-176: Führungsspanne; I-177: Verpflegung.
+        case spanOfControl, catering
 
         var isAlamos: Bool { [.alamosInbox, .alamosAlarm, .alamosImport, .alamosSettings, .alamosUpdate, .alamosUpdateReview].contains(self) }
 
@@ -89,6 +91,8 @@ public final class AppEnvironment {
     let cloudStore: CloudKitZoneStore?
     /// Hinweise und Mitteilungen bei neuen offenen Punkten (Schritt 83).
     let notifier: OpenItemNotifier
+    /// Reaktionszeit auf offene Punkte, nur auf diesem Gerät (Schritt 166).
+    let responseRecorder: OpenItemResponseRecorder
     /// Live Activity des geöffneten Einsatzes (Schritt 90).
     let liveActivity: LiveActivityController
     /// Einsätze aus Alamos FE2 über das ELRD-Backend (Schritt 140).
@@ -121,6 +125,7 @@ public final class AppEnvironment {
         self.isDemo = isDemo
         self.demoScreen = demoScreen
         notifier = OpenItemNotifier(enabled: !isDemo)
+        responseRecorder = OpenItemResponseRecorder(repository: repository)
         liveActivity = LiveActivityController(enabled: !isDemo)
         let alamosKeys: any SecureStore
         if isDemo { alamosKeys = InMemorySecureStore() } else { alamosKeys = KeychainStore() }
@@ -188,6 +193,7 @@ public final class AppEnvironment {
             guard let store = entry.store, missions.contains(store.missionID) else { continue }
             try? store.reload()
             notifier.evaluate(store.state, now: Date(), settings: settings.settings, appIsActive: isActive)
+            responseRecorder.record(store.state, now: Date(), settings: settings.settings)
         }
         onMissionsChanged?()
     }

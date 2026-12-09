@@ -45,6 +45,7 @@ public struct MissionWorkspaceView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(OpenItemNotifier.self) private var notifier: OpenItemNotifier?
+    @Environment(OpenItemResponseRecorder.self) private var responseRecorder: OpenItemResponseRecorder?
     @Environment(LiveActivityController.self) private var liveActivity: LiveActivityController?
     @Environment(AppSettingsStore.self) private var appSettings: AppSettingsStore?
     @Environment(CloudSyncCoordinator.self) private var cloud: CloudSyncCoordinator?
@@ -215,7 +216,15 @@ public struct MissionWorkspaceView: View {
         .onChange(of: store.state) {
             let settings = appSettings?.settings ?? AppSettings()
             notifier?.acknowledge(store.state, now: Date(), settings: settings)
+            responseRecorder?.record(store.state, now: Date(), settings: settings)
             liveActivity?.update(store.state, settings: settings, now: Date())
+        }
+        // Schritt 165: Temperatur am Einsatzort (Apple Wetter) für die Verpflegung.
+        .task(id: store.state.mission.coordinate) {
+            while !Task.isCancelled {
+                await refreshWeather()
+                try? await Task.sleep(for: MissionWeatherService.interval)
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { evaluateOpenItems() }
@@ -632,6 +641,8 @@ public struct MissionWorkspaceView: View {
         // Lagemeldung und Kliniken öffnet die Lage selbst.
         case .situationReport, .hospitals: selection = .overview
         case .raiseAlarm(let stichwort): pendingRaise = stichwort
+        // Führungsspanne und Verpflegung öffnet die Lage selbst (Schritte 164, 165).
+        case .spanOfControl, .catering: selection = .overview
         }
     }
 
@@ -682,7 +693,24 @@ public struct MissionWorkspaceView: View {
             settings: appSettings?.settings ?? AppSettings(),
             appIsActive: scenePhase == .active
         )
+        responseRecorder?.record(store.state, now: Date(), settings: appSettings?.settings ?? AppSettings())
         takeSituationSnapshotIfDue()
+    }
+
+    /// Schritt 165: Temperatur über Apple Wetter holen – nur das Gerät der Einsatzleitung
+    /// (bzw. ohne Teilnehmer jedes), nur mit Ort und nicht bei Angabe von Hand.
+    private func refreshWeather() async {
+        let mission = store.state.mission
+        guard AppLaunchOptions.current.demoScreen == nil,
+              !mission.isClosed,
+              mission.weather?.isManual != true,
+              let coordinate = mission.coordinate,
+              SituationSnapshot.isResponsible(mission, userID: store.sessionUserID),
+              let temperature = await MissionWeatherService.temperature(at: coordinate) else { return }
+        let settings = (appSettings?.settings ?? AppSettings()).reminders.catering
+        _ = try? store.perform(SetMissionWeather(
+            MissionWeather(temperatureCelsius: temperature, observedAt: Date()), isAutomatic: true, settings: settings
+        ))
     }
 
     /// Schritt 109: automatisches Lagebild im eingestellten Takt.

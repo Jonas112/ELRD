@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import UserNotifications
 import ELRDDomain
+import ELRDStore
 
 /// Wohin eine angetippte Mitteilung führt (Schritt 84).
 public struct NotificationRoute: Equatable, Sendable {
@@ -34,6 +35,8 @@ enum NotificationPayload {
         case .situationReport: "situationReport"
         case .hospitals: "hospitals"
         case .raiseAlarm(let stichwort): "raiseAlarm:\(stichwort.rawValue)"
+        case .spanOfControl(let leader): "span:\(leader.key)"
+        case .catering: "catering"
         }
     }
 
@@ -42,6 +45,7 @@ enum NotificationPayload {
         case "messages": return .messages
         case "situationReport": return .situationReport
         case "hospitals": return .hospitals
+        case "catering": return .catering
         default: break
         }
         let parts = text.split(separator: ":", maxSplits: 1).map(String.init)
@@ -50,6 +54,9 @@ enum NotificationPayload {
         case "patient": return UUID(uuidString: parts[1]).map { .patient(PatientID($0)) }
         case "section": return WorkspaceSection(rawValue: parts[1]).map { .section($0) }
         case "raiseAlarm": return Alarmstichwort(rawValue: parts[1]).map { .raiseAlarm($0) }
+        case "span":
+            if parts[1] == SpanLeader.missionLead.key { return .spanOfControl(.missionLead) }
+            return UUID(uuidString: parts[1]).map { .spanOfControl(.section(SectionID($0))) }
         default: return nil
         }
     }

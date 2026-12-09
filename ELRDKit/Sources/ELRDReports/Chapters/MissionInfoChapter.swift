@@ -52,6 +52,13 @@ enum MissionInfoChapter {
                 guard !text.isEmpty else { continue }
                 blocks.append(.paragraph("\(title): \(text)"))
             }
+            // Schritt 166 (I-179): Reaktionszeit auf offene Punkte.
+            if let stats = debrief.responseTimes, !stats.isEmpty {
+                blocks.append(.paragraph("Reaktion auf offene Punkte (bis erledigt oder abgehakt):"))
+                for stat in stats {
+                    blocks.append(.paragraph("– \(stat.summaryLine(missionStart: input.mission.startedAt))", style: .muted))
+                }
+            }
         }
         if !options.showsCover, let map {
             blocks.append(.heading("Lagekarte", level: 2))

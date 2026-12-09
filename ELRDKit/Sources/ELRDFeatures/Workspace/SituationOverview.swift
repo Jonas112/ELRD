@@ -23,6 +23,7 @@ struct SituationOverview: View {
         case .hospitals?, .distribution?: .hospitals
         case .handover?: .handover
         case .communicationPlan?, .communicationChart?: .communication
+        case .catering?: .catering
         default: nil
         }
     }
@@ -31,10 +32,12 @@ struct SituationOverview: View {
     /// Aufgeklappte Gruppen offener Punkte (Schritt 129).
     @State private var expandedGroups: Set<String> = []
     @FocusState private var journalFocused: Bool
+    /// Schritt 164: Blatt zur Führungsspanne dieser Führungskraft.
+    @State private var spanLeader: SpanLeader? = AppLaunchOptions.current.demoScreen == .spanOfControl ? .missionLead : nil
 
     /// Werkzeuge der Lage (Schritte 67, 71, 73, 75, 76).
     enum Tool: String, Identifiable {
-        case report, checklist, handover, hospitals, leadership, phoneBook, communication, exercise
+        case report, checklist, handover, hospitals, leadership, phoneBook, communication, exercise, catering
         var id: String { rawValue }
     }
 
@@ -92,9 +95,16 @@ struct SituationOverview: View {
                 case .phoneBook: PhoneBookSheet(store: store, settings: settings, hospitals: masterData?.hospitals ?? [])
                 case .communication: CommunicationPlanSheet(store: store)
                 case .exercise: ExerciseDirectorSheet(store: store)
+                case .catering: CateringSheet(store: store, settings: settings.reminders.catering)
                 }
             }
             .modifier(ToolSheetSizing(tool: tool))
+        }
+        .sheet(isPresented: Binding(get: { spanLeader != nil }, set: { if !$0 { spanLeader = nil } })) {
+            if let spanLeader {
+                SpanOfControlSheet(store: store, leader: spanLeader, limit: settings.reminders.spanOfControlLimit)
+                    .formSheet()
+            }
         }
     }
 
@@ -117,6 +127,7 @@ struct SituationOverview: View {
                 toolButton("Übergabe", detail: "an die Ablösung", symbol: "arrow.left.arrow.right", tool: .handover)
                 toolButton("Telefonbuch", detail: "ILS, Kliniken, Führung", symbol: "phone", tool: .phoneBook)
                 toolButton("Kommunikation", detail: communicationDetail, symbol: "antenna.radiowaves.left.and.right.circle", tool: .communication)
+                toolButton("Verpflegung", detail: cateringDetail, symbol: "cup.and.saucer", tool: .catering)
             }
         }
     }
@@ -131,6 +142,14 @@ struct SituationOverview: View {
         let count = store.state.mission.leadership?.count ?? 0
         let strength = ForceOverview(state: store.state).strengthText
         return strength ?? (count == 0 ? "nicht erfasst" : "\(count) Funktionen")
+    }
+
+    /// Schritt 165: fällige Stufe oder Personalstärke.
+    private var cateringDetail: String {
+        let catering = settings.reminders.catering
+        if let due = store.state.cateringDue(now: Date(), settings: catering).first { return "\(due.stage.title) fällig" }
+        let persons = store.state.cateringPersons(settings: catering).total
+        return persons == 0 ? "eigene Kräfte" : "ca. \(persons) Kräfte"
     }
 
     private var communicationDetail: String {
@@ -168,6 +187,8 @@ struct SituationOverview: View {
         switch target {
         case .situationReport: sheet = .report
         case .hospitals: sheet = .hospitals
+        case .catering: sheet = .catering
+        case .spanOfControl(let leader): spanLeader = leader
         default: onTarget(target)
         }
     }
@@ -693,7 +714,7 @@ private struct ToolSheetSizing: ViewModifier {
 
     func body(content: Content) -> some View {
         switch tool {
-        case .checklist, .report: content.formSheet()
+        case .checklist, .report, .catering: content.formSheet()
         default: content.largeSheet()
         }
     }

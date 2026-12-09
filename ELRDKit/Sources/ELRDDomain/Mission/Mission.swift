@@ -58,6 +58,10 @@ public struct Mission: VersionedEntity, MissionScoped {
     public var externalAlarm: ExternalAlarmReference?
     /// Zuletzt alarmiertes Stichwort (Schritt 158); `nil` = unbekannt bzw. ohne Stichwort.
     public var alarmstichwort: Alarmstichwort?
+    /// Wetter am Einsatzort (Schritt 165): Apple Wetter oder von Hand; `nil` = unbekannt.
+    public var weather: MissionWeather?
+    /// Angeforderte Verpflegung der eigenen Kräfte (Schritt 165, I-177).
+    public var cateringRequests: [CateringRequest]?
 
     public init(
         id: MissionID = MissionID(),

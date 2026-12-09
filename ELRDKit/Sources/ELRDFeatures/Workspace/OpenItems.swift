@@ -23,12 +23,16 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         case longWait
         /// Klinik über ihrem Kontingent (Schritt 71).
         case hospitalOverloaded
+        /// Führungsspanne überschritten (Schritt 164).
+        case spanOfControl
         /// Nachsichtung fällig (Schritt 95).
         case retriageDue
         /// Erwartetes Eintreffen überschritten (Schritt 92).
         case arrivalOverdue
         /// Platzhalter seit langem ohne Fahrzeug (Schritt 69).
         case placeholderOverdue
+        /// Verpflegung der eigenen Kräfte fällig (Schritt 165).
+        case cateringDue
         case placeholderUnits
         case unreadMessages
 
@@ -46,9 +50,11 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             case .urgentWithoutTransport: "urgentWithoutTransport"
             case .longWait: "longWait"
             case .hospitalOverloaded: "hospitalOverloaded"
+            case .spanOfControl: "spanOfControl"
             case .retriageDue: "retriageDue"
             case .arrivalOverdue: "arrivalOverdue"
             case .placeholderOverdue: "placeholderOverdue"
+            case .cateringDue: "cateringDue"
             case .placeholderUnits: "placeholderUnits"
             case .unreadMessages: "unreadMessages"
             }
@@ -66,9 +72,11 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             case .urgentWithoutTransport: "SK 2 ohne Transportmittel"
             case .longWait: "SK 3 wartet zu lange"
             case .hospitalOverloaded: "Klinik über Kontingent"
+            case .spanOfControl: "Führungsspanne überschritten"
             case .retriageDue: "Nachsichtung fällig"
             case .arrivalOverdue: "Eintreffen überfällig"
             case .placeholderOverdue: "Platzhalter lange ohne Fahrzeug"
+            case .cateringDue: "Verpflegung der Kräfte fällig"
             case .placeholderUnits: "Platzhalter ohne Fahrzeug"
             case .unreadMessages: "Ungelesene Nachrichten"
             }
@@ -76,8 +84,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
 
         public static let allCases: [Kind] = [
             .criticalWithoutTransport, .criticalNotRegistered, .alarmEscalation, .situationReportDue, .notTriaged,
-            .handoverPending, .urgentWithoutTransport, .longWait, .hospitalOverloaded, .retriageDue, .arrivalOverdue,
-            .placeholderOverdue, .placeholderUnits, .unreadMessages,
+            .handoverPending, .urgentWithoutTransport, .longWait, .hospitalOverloaded, .spanOfControl, .retriageDue, .arrivalOverdue,
+            .placeholderOverdue, .cateringDue, .placeholderUnits, .unreadMessages,
         ]
     }
 
@@ -90,6 +98,10 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         case hospitals
         /// Stichwort erhöhen (Schritt 158): Rückfrage, dann Platzhalter und Tagebucheintrag.
         case raiseAlarm(Alarmstichwort)
+        /// Führungsspanne (Schritt 164): Blatt mit Vorschlag für diese Führungskraft.
+        case spanOfControl(SpanLeader)
+        /// Verpflegung (Schritt 165): Blatt mit Bedarf und Anforderungstext.
+        case catering
     }
 
     public let id: String
@@ -100,6 +112,10 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
     public let detail: String
     public let actionTitle: String
     public let target: Target
+    /// Seit wann der Punkt besteht (fällig), falls bekannt – für die Reaktionszeit (Schritt 166).
+    public var since: Date? = nil
+    /// Kennung über Zähleränderungen hinweg (Schritt 166); `nil` = `id`.
+    public var trackingKey: String? = nil
 
     /// Offene Punkte ohne ausgeblendete Arten (Einstellungen) und ohne abgehakte (Schritt 96).
     public static func items(for state: MissionState, now: Date, reminders: ReminderSettings = ReminderSettings()) -> [OpenItem] {
@@ -133,7 +149,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                     title: "Lagemeldung an ILS fällig",
                     detail: state.lastSituationReportAt == nil ? "noch keine Lagemeldung, Einsatz läuft seit \(since) min" : "letzte vor \(since) min",
                     actionTitle: "Lagemeldung",
-                    target: .situationReport
+                    target: .situationReport,
+                    since: last.addingTimeInterval(Double(reminders.situationReportMinutes) * 60)
                 ))
             }
         }
@@ -147,13 +164,17 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             let problem = overdue ? "wartet zu lange" : "hat kein Transportmittel"
             switch patient.triage {
             case .sk1 where needsTransport:
-                items.append(patientItem(patient, .criticalWithoutTransport, problem, waiting(patient, now), "Einheit zuweisen"))
+                items.append(patientItem(patient, .criticalWithoutTransport, problem, waiting(patient, now), "Einheit zuweisen",
+                                         since: patient.inCurrentTriageSince))
             case .sk2 where needsTransport:
-                items.append(patientItem(patient, .urgentWithoutTransport, problem, waiting(patient, now), "Einheit zuweisen"))
+                items.append(patientItem(patient, .urgentWithoutTransport, problem, waiting(patient, now), "Einheit zuweisen",
+                                         since: patient.inCurrentTriageSince))
             case .sk3 where needsTransport && overdue:
-                items.append(patientItem(patient, .longWait, problem, waiting(patient, now), "Einheit zuweisen"))
+                items.append(patientItem(patient, .longWait, problem, waiting(patient, now), "Einheit zuweisen",
+                                         since: patient.metadata.createdAt.addingTimeInterval(Double(tooLong) * 60)))
             case .ungesichtet where patient.status == .waiting:
-                items.append(patientItem(patient, .notTriaged, "noch nicht gesichtet", "angelegt vor \(minutes(since: patient.metadata.createdAt, now)) min", "Sichten"))
+                items.append(patientItem(patient, .notTriaged, "noch nicht gesichtet", "angelegt vor \(minutes(since: patient.metadata.createdAt, now)) min", "Sichten",
+                                         since: patient.metadata.createdAt))
             default:
                 break
             }
@@ -191,6 +212,11 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             items.append(Self.item(for: suggestion))
         }
 
+        // Schritt 164: Führungsspanne.
+        for finding in SpanOfControl.findings(state, limit: reminders.spanOfControlLimit) {
+            items.append(Self.item(for: finding))
+        }
+
         for load in HospitalDistribution.loads(state) where !load.overloadedTriages.isEmpty {
             let detail = load.overloadedTriages.map { triage in
                 "\(triage.shortName) \(load.counts[triage] ?? 0) von \(load.quota?.limit(for: triage) ?? 0)"
@@ -202,7 +228,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                 title: "\(load.name) über Kontingent",
                 detail: detail.joined(separator: ", "),
                 actionTitle: "Kliniken",
-                target: .hospitals
+                target: .hospitals,
+                trackingKey: "hospital-\(load.id)"
             ))
         }
 
@@ -220,7 +247,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                     title: "\(patient.displayName) Nachsichtung fällig",
                     detail: "zuletzt gesichtet vor \(since) min (\(patient.triage.shortName))",
                     actionTitle: "Patient öffnen",
-                    target: .patient(patient.id)
+                    target: .patient(patient.id),
+                    since: last.addingTimeInterval(Double(limit) * 60)
                 ))
             }
         }
@@ -235,7 +263,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                 title: "\(unit.displayName) noch nicht eingetroffen",
                 detail: "erwartet \(expected.formatted(date: .omitted, time: .shortened)) Uhr, seit \(minutes(since: expected, now)) min überfällig – bei der ILS nachfragen",
                 actionTitle: "Einheiten",
-                target: .section(.organisation)
+                target: .section(.organisation),
+                since: expected
             ))
         }
 
@@ -252,8 +281,15 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                 title: overdue.count == 1 ? "1 Platzhalter seit \(minutes(since: oldest.metadata.createdAt, now)) min ohne Fahrzeug" : "\(overdue.count) Platzhalter lange ohne Fahrzeug",
                 detail: "bei der ILS nachfragen – ältester seit \(minutes(since: oldest.metadata.createdAt, now)) min",
                 actionTitle: "Fahrzeug eintragen",
-                target: .section(.organisation)
+                target: .section(.organisation),
+                since: oldest.metadata.createdAt.addingTimeInterval(Double(reminders.placeholderMinutes) * 60),
+                trackingKey: Kind.placeholderOverdue.key
             ))
+        }
+
+        // Schritt 165: Verpflegung der eigenen Kräfte.
+        for due in state.cateringDue(now: now, settings: reminders.catering) {
+            items.append(Self.item(for: due, startedAt: state.mission.startedAt, now: now))
         }
         let recent = placeholders.filter { unit in !overdue.contains { $0.id == unit.id } }
         if !recent.isEmpty {
@@ -315,7 +351,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                 title: "\(suggested.rawValue) auslösen?",
                 detail: "\(escalation.situationText) – mehr, als \(current) abdeckt\(added.isEmpty ? "" : "; zusätzlich \(added)")\(beyond)",
                 actionTitle: "\(suggested.rawValue) auslösen",
-                target: .raiseAlarm(suggested)
+                target: .raiseAlarm(suggested),
+                trackingKey: "alarmEscalation-\(current)"
             )
         }
         return OpenItem(
@@ -325,7 +362,57 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             title: "Lage übersteigt \(current)",
             detail: "\(escalation.situationText) – MANV-Alarmierung bei der ILS prüfen, Nachforderung planen",
             actionTitle: "Einheiten",
-            target: .section(.organisation)
+            target: .section(.organisation),
+            trackingKey: "alarmEscalation-\(current)"
+        )
+    }
+
+    /// Schritt 164: zu große Führungsspanne mit Vorschlag.
+    static func item(for finding: SpanFinding) -> OpenItem {
+        let who = finding.leader == .missionLead ? "Einsatzleitung" : "Abschnitt „\(finding.leaderTitle)“"
+        let action: String
+        switch finding.suggestion {
+        case .split: action = "Abschnitt teilen"
+        case .appointLeader: action = "Leitung einsetzen"
+        case .regroupSections, .assignUnits: action = "Vorschlag"
+        }
+        return OpenItem(
+            id: "span-\(finding.leader.key)-\(finding.count)",
+            kind: .spanOfControl,
+            triage: nil,
+            title: "\(who) führt \(finding.count) direkt",
+            detail: "mehr als \(finding.limit) (\(finding.breakdown)) – \(finding.suggestionText)",
+            actionTitle: action,
+            target: .spanOfControl(finding.leader),
+            trackingKey: "span-\(finding.leader.key)"
+        )
+    }
+
+    /// Schritt 165: fällige Verpflegung. Ohne Temperaturwert (der steht mit Quellenangabe im Blatt).
+    static func item(for due: CateringDue, startedAt: Date, now: Date) -> OpenItem {
+        let duration = max(0, Int(now.timeIntervalSince(startedAt) / 60))
+        let running = duration >= 60 ? "\(duration / 60) h \(duration % 60) min" : "\(duration) min"
+        var detail = "Einsatz läuft seit \(running)"
+        switch due.stage {
+        case .drinks:
+            detail += " · ca. \(due.liters ?? 0) l für \(due.hours) h"
+        case .meal:
+            detail += " · Anforderung beim Verpflegungstrupp"
+        }
+        switch due.stress {
+        case .heat: detail += " · Hitze"
+        case .cold: detail += " · Kälte, warme Getränke"
+        case .normal: break
+        }
+        return OpenItem(
+            id: "catering-\(due.id)",
+            kind: .cateringDue,
+            triage: nil,
+            title: "\(due.stage.title) für \(due.persons) Kräfte anfordern",
+            detail: detail,
+            actionTitle: "Verpflegung",
+            target: .catering,
+            since: due.dueAt
         )
     }
 
@@ -334,7 +421,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         _ kind: Kind,
         _ problem: String,
         _ detail: String,
-        _ action: String
+        _ action: String,
+        since: Date? = nil
     ) -> OpenItem {
         OpenItem(
             id: "\(kind.key)-\(patient.id.rawValue.uuidString)",
@@ -343,7 +431,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             title: "\(patient.displayName) \(problem)",
             detail: detail,
             actionTitle: action,
-            target: .patient(patient.id)
+            target: .patient(patient.id),
+            since: since
         )
     }
 
@@ -353,6 +442,33 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
 
     private static func minutes(since date: Date, _ now: Date) -> Int {
         max(0, Int(now.timeIntervalSince(date) / 60))
+    }
+}
+
+public extension OpenItem {
+    /// Kennung für die Reaktionszeit (Schritt 166); `nil` = nicht auswerten (reine Zustände
+    /// wie ungelesene Nachrichten oder wartende Platzhalter).
+    var responseKey: String? {
+        switch kind {
+        case .unreadMessages, .placeholderUnits: nil
+        default: trackingKey ?? id
+        }
+    }
+}
+
+private extension Patient {
+    /// Seit wann der Patient in seiner jetzigen Kategorie ist (Beginn der letzten Folge
+    /// gleicher Einträge im Sichtungsverlauf).
+    var inCurrentTriageSince: Date {
+        var since: Date?
+        for change in effectiveTriageHistory {
+            if change.triage == triage {
+                if since == nil { since = change.at }
+            } else {
+                since = nil
+            }
+        }
+        return max(since ?? metadata.createdAt, metadata.createdAt)
     }
 }
 

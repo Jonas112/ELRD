@@ -27,6 +27,7 @@ public struct RootView: View {
                     .environment(environment.drafts)
                     .environment(environment.cloud)
                     .environment(environment.notifier)
+                    .environment(environment.responseRecorder)
                     .environment(environment.liveActivity)
                     .environment(environment.alamos)
                     .modifier(DisplayModeModifier(settings: environment.settings))

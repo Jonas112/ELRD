@@ -180,6 +180,10 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
     public var alarmThresholds: [AlarmThreshold]?
     /// Übergabe zwischen Abschnitten gilt nach … Minuten ohne Annahme als überfällig (Schritt 160), 0 = aus.
     public var handoverMinutes: Int = 10
+    /// Führungsspanne (Schritt 164, I-176): Hinweis ab mehr als … direkt Unterstellten; 0 = aus.
+    public var spanOfControlLimit: Int = 5
+    /// Verpflegung der eigenen Kräfte (Schritt 165, I-177).
+    public var catering = CateringSettings()
 
     /// Schwellen für alle Stichworte (fehlende mit Standard).
     public var effectiveAlarmThresholds: [AlarmThreshold] {
@@ -216,6 +220,8 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
         situationSnapshotMinutes = try container.decodeIfPresent(Int.self, forKey: .situationSnapshotMinutes) ?? defaults.situationSnapshotMinutes
         alarmThresholds = try? container.decodeIfPresent([AlarmThreshold].self, forKey: .alarmThresholds)
         handoverMinutes = try container.decodeIfPresent(Int.self, forKey: .handoverMinutes) ?? defaults.handoverMinutes
+        spanOfControlLimit = try container.decodeIfPresent(Int.self, forKey: .spanOfControlLimit) ?? defaults.spanOfControlLimit
+        catering = (try? container.decodeIfPresent(CateringSettings.self, forKey: .catering)) ?? defaults.catering
     }
 
     /// Auswahl in den Einstellungen.

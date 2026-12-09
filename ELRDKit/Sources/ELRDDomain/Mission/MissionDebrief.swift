@@ -10,6 +10,9 @@ public struct MissionDebrief: Codable, Hashable, Sendable {
     public var toImprove: String
     /// Maßnahmen mit Zuständigkeit, eine je Zeile.
     public var actions: String
+    /// Reaktionszeit auf offene Punkte (Schritt 166, I-179), von einem Gerät übernommen.
+    public var responseTimes: [OpenItemResponseStat]?
+    public var responseTimesRecordedAt: Date?
 
     public init(conductedAt: Date? = nil, participants: String = "", wentWell: String = "", toImprove: String = "", actions: String = "") {
         self.conductedAt = conductedAt
@@ -21,6 +24,7 @@ public struct MissionDebrief: Codable, Hashable, Sendable {
 
     public var isEmpty: Bool {
         [participants, wentWell, toImprove, actions].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            && (responseTimes ?? []).isEmpty
     }
 
     /// Unbekannte oder fehlende Felder anderer Versionen → leer.
@@ -31,6 +35,8 @@ public struct MissionDebrief: Codable, Hashable, Sendable {
         wentWell = try container.decodeIfPresent(String.self, forKey: .wentWell) ?? ""
         toImprove = try container.decodeIfPresent(String.self, forKey: .toImprove) ?? ""
         actions = try container.decodeIfPresent(String.self, forKey: .actions) ?? ""
+        responseTimes = try? container.decodeIfPresent([OpenItemResponseStat].self, forKey: .responseTimes)
+        responseTimesRecordedAt = try container.decodeIfPresent(Date.self, forKey: .responseTimesRecordedAt)
     }
 }
 
@@ -69,6 +75,11 @@ public enum MissionDebriefText {
             let offset = metrics.minutesFromStart(milestone.date).map { " (+\($0) min)" } ?? ""
             let detail = milestone.detail.map { " – \($0)" } ?? ""
             lines.append("– \(time(milestone.date))\(offset) \(milestone.title)\(detail)")
+        }
+
+        if let stats = debrief.responseTimes, !stats.isEmpty {
+            lines += ["", "Reaktion auf offene Punkte (bis erledigt oder abgehakt):"]
+            lines += stats.map { "– \($0.summaryLine(missionStart: mission.startedAt))" }
         }
 
         for (title, value) in [("Was lief gut:", debrief.wentWell), ("Was verbessern:", debrief.toImprove), ("Maßnahmen / zuständig:", debrief.actions)] where !value.isBlank {

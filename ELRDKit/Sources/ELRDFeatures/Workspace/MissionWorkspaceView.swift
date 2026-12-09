@@ -179,6 +179,11 @@ public struct MissionWorkspaceView: View {
                 try? await Task.sleep(for: .seconds(15))
             }
         }
+        // Schritt 156: Bildschirm im laufenden Einsatz anlassen (Einstellung, Akkugrenze).
+        .keepsScreenAwake(
+            enabled: appSettings?.settings.keepsScreenAwake ?? true,
+            missionClosed: store.state.mission.isClosed
+        )
         // Schritt 120: bei Einsatzende GPX-Freigaben für Hundeteams löschen.
         .onChange(of: store.state.mission.isClosed) { _, closed in
             guard closed, appSettings?.settings.deletesGPXSharesOnClose ?? true else { return }

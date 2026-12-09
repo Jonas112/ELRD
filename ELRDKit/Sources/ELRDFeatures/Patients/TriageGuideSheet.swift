@@ -4,7 +4,8 @@ import ELRDStore
 
 /// Geführte Sichtung (Schritt 87): eine Frage nach der anderen mit großen
 /// Ja/Nein-Knöpfen, am Ende ein Vorschlag mit Begründung. Die SK setzt erst der
-/// Tipp auf „Übernehmen“ (E104).
+/// Tipp auf „Übernehmen“ (E104). Bei Kindern startet die kindgerechte Variante
+/// (Schritt 155); vor der ersten Antwort lässt sie sich umschalten.
 struct TriageGuideSheet: View {
     let store: MissionStore
     let patientID: PatientID
@@ -16,7 +17,8 @@ struct TriageGuideSheet: View {
     init(store: MissionStore, patientID: PatientID, algorithm: TriageAlgorithm) {
         self.store = store
         self.patientID = patientID
-        let isChild = store.state.patients.first { $0.id == patientID }?.isChild ?? false
+        let patient = store.state.patients.first { $0.id == patientID }
+        let isChild = patient.map { TriageGuide.usesChildTriage($0, at: Date()) } ?? false
         _session = State(initialValue: TriageSession(algorithm: algorithm, isChild: isChild))
     }
 
@@ -27,6 +29,7 @@ struct TriageGuideSheet: View {
             VStack(alignment: .leading, spacing: Spacing.l) {
                 ProgressView(value: session.progress)
                     .tint(.accentColor)
+                variantPicker
                 if let question = session.current {
                     questionView(question)
                 } else if let suggestion = session.suggestion {
@@ -55,14 +58,46 @@ struct TriageGuideSheet: View {
 
     private var navigationTitle: String {
         let number = patient.map { " – \($0.number)" } ?? ""
-        return "Sichtung \(session.algorithm.displayName)\(number)"
+        return "Sichtung \(session.methodName)\(number)"
+    }
+
+    // MARK: Erwachsene / Kind
+
+    /// Vor der ersten Antwort umschaltbar, danach nur noch Anzeige.
+    @ViewBuilder
+    private var variantPicker: some View {
+        if session.answers.isEmpty {
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                Picker("Sichtung für", selection: Binding(
+                    get: { session.isChild },
+                    set: { child in
+                        withAnimation(.snappy) { session = TriageSession(algorithm: session.algorithm, isChild: child) }
+                    }
+                )) {
+                    Text("Erwachsene").tag(false)
+                    Text("Kind").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .controlSize(.large)
+                if session.isChild {
+                    Text(TriageGuide.childDetail(session.algorithm))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } else if session.isChild {
+            Label("Kindgerechte Sichtung", systemImage: "figure.and.child.holdinghands")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+        }
     }
 
     // MARK: Frage
 
     private func questionView(_ question: TriageQuestion) -> some View {
         VStack(alignment: .leading, spacing: Spacing.l) {
-            Text("Frage \(session.answers.count + 1) von höchstens \(session.questions.count)")
+            Text("Frage \(session.answers.count + 1)")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
             Text(question.text)
@@ -141,11 +176,11 @@ struct TriageGuideSheet: View {
     private var answeredList: some View {
         if !session.answers.isEmpty {
             VStack(alignment: .leading, spacing: Spacing.xs) {
-                ForEach(Array(zip(session.questions, session.answers).enumerated()), id: \.offset) { _, pair in
+                ForEach(Array(session.answered.enumerated()), id: \.offset) { _, pair in
                     HStack {
-                        Text(pair.0.short).font(.subheadline)
+                        Text(pair.question.short).font(.subheadline)
                         Spacer()
-                        Text(pair.1 ? "ja" : "nein").font(.subheadline.weight(.bold))
+                        Text(pair.yes ? "ja" : "nein").font(.subheadline.weight(.bold))
                     }
                     .foregroundStyle(.secondary)
                 }

@@ -44,6 +44,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var anonymizeAfterDays: Int = 0
     /// Handschuhmodus (Schritt 113): größere Tippflächen und Schrift.
     public var gloveMode: Bool = false
+    /// Schritt 156: Bildschirm im laufenden Einsatz nicht automatisch sperren.
+    public var keepsScreenAwake: Bool = true
     /// Schritt 116: Beitritt zu eigenen geteilten Einsätzen nur nach Zulassung.
     public var requiresJoinApproval: Bool = false
     /// Schritt 120: GPX-Freigaben für Hundeteams bei Einsatzende in iCloud löschen.
@@ -78,6 +80,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         phoneBook = try container.decodeIfPresent([PhoneEntry].self, forKey: .phoneBook) ?? []
         anonymizeAfterDays = try container.decodeIfPresent(Int.self, forKey: .anonymizeAfterDays) ?? 0
         gloveMode = try container.decodeIfPresent(Bool.self, forKey: .gloveMode) ?? false
+        keepsScreenAwake = try container.decodeIfPresent(Bool.self, forKey: .keepsScreenAwake) ?? defaults.keepsScreenAwake
         // Schritt 146 (E132): früheres Feld „nightMode“ wird nicht mehr gelesen – die App folgt
         // der Hell/Dunkel-Einstellung des Systems. Alte Einstellungen bleiben lesbar.
         requiresJoinApproval = try container.decodeIfPresent(Bool.self, forKey: .requiresJoinApproval) ?? false

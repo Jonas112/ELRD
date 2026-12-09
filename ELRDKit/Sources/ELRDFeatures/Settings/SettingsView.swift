@@ -215,6 +215,14 @@ struct GeneralSettingsView: View {
                     }
                 }
                 .frame(minHeight: TouchTarget.comfortable)
+                Toggle(isOn: Binding(get: { settings.keepsScreenAwake }, set: { on in save { $0.keepsScreenAwake = on } })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(Image(systemName: "sun.max.fill"))  Bildschirm bleibt an").font(.headline)
+                        Text("Im laufenden Einsatz sperrt sich das Gerät nicht automatisch. Bei weniger als \(Int(ScreenAwakePolicy.lowBatteryLevel * 100)) % Akku ohne Ladekabel gilt wieder die normale Sperre.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .frame(minHeight: TouchTarget.comfortable)
             } header: {
                 Text("Darstellung im Einsatz")
             } footer: {
@@ -550,7 +558,7 @@ struct MissionAidsSettingsView: View {
             } header: {
                 Text("Geführte Sichtung")
             } footer: {
-                Text("„Sichtungshilfe“ beim Patienten fragt Schritt für Schritt und schlägt eine Kategorie vor. Übernommen wird sie erst per Tipp; Antworten stehen im Protokoll.")
+                Text("„Sichtungshilfe“ beim Patienten fragt Schritt für Schritt und schlägt eine Kategorie vor. Übernommen wird sie erst per Tipp; Antworten stehen im Protokoll. Bei Kindern unter \(TriageGuide.childTriageAgeLimit) Jahren (oder „Kind“ ohne Alter) startet die kindgerechte Variante; umschaltbar vor der ersten Frage.")
             }
             Section {
                 minutesPicker("Lagemeldung an ILS alle", value: settings.reminders.situationReportMinutes) { value in

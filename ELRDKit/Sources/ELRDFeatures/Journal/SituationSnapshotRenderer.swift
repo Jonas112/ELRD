@@ -162,83 +162,10 @@ enum SituationSnapshotRenderer {
         format.scale = base.scale
         format.opaque = true
         let renderer = UIGraphicsImageRenderer(size: base.size, format: format)
-        func point(_ coordinate: GeoCoordinate) -> CGPoint {
-            snapshot.point(for: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude))
-        }
-        func rect(_ bounds: GeoBounds) -> CGRect? {
-            guard let topLeft = GeoCoordinate(latitude: bounds.north, longitude: bounds.west),
-                  let bottomRight = GeoCoordinate(latitude: bounds.south, longitude: bounds.east) else { return nil }
-            let a = point(topLeft), b = point(bottomRight)
-            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
-        }
         let image = renderer.image { context in
             base.draw(at: .zero)
-            let cg = context.cgContext
-            for overlay in overlays {
-                let color = UIColor(overlay.color)
-                switch overlay.kind {
-                case let .circle(center, radius):
-                    let c = point(center)
-                    guard let edge = GeoCoordinate(latitude: min(90, center.latitude + radius / 111_320), longitude: center.longitude) else { continue }
-                    let r = max(4, abs(c.y - point(edge).y))
-                    let path = UIBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-                    color.withAlphaComponent(0.18).setFill()
-                    path.fill()
-                    color.setStroke()
-                    path.lineWidth = 3
-                    path.stroke()
-                    label(overlay.title, at: CGPoint(x: c.x, y: c.y - r - 4), color: color)
-                case let .rectangle(bounds):
-                    guard let frame = rect(bounds) else { continue }
-                    let path = UIBezierPath(rect: frame)
-                    color.withAlphaComponent(0.18).setFill()
-                    path.fill()
-                    color.setStroke()
-                    path.lineWidth = 3
-                    path.stroke()
-                    label(overlay.title, at: CGPoint(x: frame.midX, y: frame.minY - 4), color: color)
-                case let .image(bounds, data):
-                    guard let frame = rect(bounds), let drawing = UIImage(data: data) else { continue }
-                    drawing.draw(in: frame)
-                case let .section(coordinate):
-                    let p = point(coordinate)
-                    dot(at: p, radius: 9, color: color, in: cg)
-                    label(overlay.title, at: CGPoint(x: p.x, y: p.y - 12), color: color)
-                case let .mission(coordinate):
-                    let p = point(coordinate)
-                    dot(at: p, radius: 12, color: color, in: cg)
-                    label(overlay.title, at: CGPoint(x: p.x, y: p.y - 15), color: color)
-                case let .sign(coordinate, sign):
-                    let p = point(coordinate)
-                    let units = TacticalSignRenderer.unitSize(of: sign)
-                    let scale = 40 / units.height
-                    TacticalSignRenderer.draw(sign, in: cg, origin: CGPoint(x: p.x - units.width * scale / 2, y: p.y - units.height * scale / 2), scale: scale)
-                case let .path(path):
-                    let points = path.points.map(point)
-                    guard let first = points.first else { continue }
-                    let line = UIBezierPath()
-                    line.move(to: first)
-                    points.dropFirst().forEach { line.addLine(to: $0) }
-                    if path.kind == .polygon {
-                        line.close()
-                        color.withAlphaComponent(0.18).setFill()
-                        line.fill()
-                    } else if points.count >= 2 {
-                        let tip = points[points.count - 1], from = points[points.count - 2]
-                        let angle = atan2(tip.y - from.y, tip.x - from.x)
-                        let head = UIBezierPath()
-                        head.move(to: tip)
-                        head.addLine(to: CGPoint(x: tip.x - 24 * cos(angle - .pi / 7), y: tip.y - 24 * sin(angle - .pi / 7)))
-                        head.addLine(to: CGPoint(x: tip.x - 24 * cos(angle + .pi / 7), y: tip.y - 24 * sin(angle + .pi / 7)))
-                        head.close()
-                        color.setFill()
-                        head.fill()
-                    }
-                    color.setStroke()
-                    line.lineWidth = path.kind == .arrow ? 5 : 3
-                    line.stroke()
-                    if let anchor = points.first { label(overlay.title, at: CGPoint(x: anchor.x, y: anchor.y - 6), color: color) }
-                }
+            drawOverlays(overlays, in: context.cgContext, scale: 1) { coordinate in
+                snapshot.point(for: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude))
             }
             headerBar(header, width: base.size.width)
         }
@@ -246,32 +173,113 @@ enum SituationSnapshotRenderer {
         return Output(jpeg: jpeg, width: Int(image.size.width * image.scale), height: Int(image.size.height * image.scale))
     }
 
-    private static func dot(at point: CGPoint, radius: CGFloat, color: UIColor, in context: CGContext) {
+    /// Zeichnet Kreise, Rechtecke, Zeichnungen, Flächen, Pfeile, Zeichen, Abschnitte
+    /// und Einsatzort in den aktuellen Grafikkontext (auch PDF, Schritt 163).
+    /// `scale` vergrößert bzw. verkleinert Linien, Punkte und Schrift; `point`
+    /// rechnet einen Ort in Kontextkoordinaten um.
+    static func drawOverlays(_ overlays: [Overlay], in cg: CGContext, scale: CGFloat, point: (GeoCoordinate) -> CGPoint) {
+        func rect(_ bounds: GeoBounds) -> CGRect? {
+            guard let topLeft = GeoCoordinate(latitude: bounds.north, longitude: bounds.west),
+                  let bottomRight = GeoCoordinate(latitude: bounds.south, longitude: bounds.east) else { return nil }
+            let a = point(topLeft), b = point(bottomRight)
+            return CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
+        }
+        for overlay in overlays {
+            let color = UIColor(overlay.color)
+            switch overlay.kind {
+            case let .circle(center, radius):
+                let c = point(center)
+                guard let edge = GeoCoordinate(latitude: min(90, center.latitude + radius / 111_320), longitude: center.longitude) else { continue }
+                let r = max(4 * scale, abs(c.y - point(edge).y))
+                let path = UIBezierPath(ovalIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
+                color.withAlphaComponent(0.18).setFill()
+                path.fill()
+                color.setStroke()
+                path.lineWidth = 3 * scale
+                path.stroke()
+                label(overlay.title, at: CGPoint(x: c.x, y: c.y - r - 4 * scale), color: color, scale: scale)
+            case let .rectangle(bounds):
+                guard let frame = rect(bounds) else { continue }
+                let path = UIBezierPath(rect: frame)
+                color.withAlphaComponent(0.18).setFill()
+                path.fill()
+                color.setStroke()
+                path.lineWidth = 3 * scale
+                path.stroke()
+                label(overlay.title, at: CGPoint(x: frame.midX, y: frame.minY - 4 * scale), color: color, scale: scale)
+            case let .image(bounds, data):
+                guard let frame = rect(bounds), let drawing = UIImage(data: data) else { continue }
+                drawing.draw(in: frame)
+            case let .section(coordinate):
+                let p = point(coordinate)
+                dot(at: p, radius: 9 * scale, color: color, in: cg, scale: scale)
+                label(overlay.title, at: CGPoint(x: p.x, y: p.y - 12 * scale), color: color, scale: scale)
+            case let .mission(coordinate):
+                let p = point(coordinate)
+                dot(at: p, radius: 12 * scale, color: color, in: cg, scale: scale)
+                label(overlay.title, at: CGPoint(x: p.x, y: p.y - 15 * scale), color: color, scale: scale)
+            case let .sign(coordinate, sign):
+                let p = point(coordinate)
+                let units = TacticalSignRenderer.unitSize(of: sign)
+                let signScale = 40 * scale / units.height
+                TacticalSignRenderer.draw(sign, in: cg, origin: CGPoint(x: p.x - units.width * signScale / 2, y: p.y - units.height * signScale / 2), scale: signScale)
+            case let .path(path):
+                let points = path.points.map(point)
+                guard let first = points.first else { continue }
+                let line = UIBezierPath()
+                line.move(to: first)
+                points.dropFirst().forEach { line.addLine(to: $0) }
+                if path.kind == .polygon {
+                    line.close()
+                    color.withAlphaComponent(0.18).setFill()
+                    line.fill()
+                } else if points.count >= 2 {
+                    let tip = points[points.count - 1], from = points[points.count - 2]
+                    let angle = atan2(tip.y - from.y, tip.x - from.x)
+                    let length = 24 * scale
+                    let head = UIBezierPath()
+                    head.move(to: tip)
+                    head.addLine(to: CGPoint(x: tip.x - length * cos(angle - .pi / 7), y: tip.y - length * sin(angle - .pi / 7)))
+                    head.addLine(to: CGPoint(x: tip.x - length * cos(angle + .pi / 7), y: tip.y - length * sin(angle + .pi / 7)))
+                    head.close()
+                    color.setFill()
+                    head.fill()
+                }
+                color.setStroke()
+                line.lineWidth = (path.kind == .arrow ? 5 : 3) * scale
+                line.stroke()
+                if let anchor = points.first { label(overlay.title, at: CGPoint(x: anchor.x, y: anchor.y - 6 * scale), color: color, scale: scale) }
+            }
+        }
+    }
+
+    private static func dot(at point: CGPoint, radius: CGFloat, color: UIColor, in context: CGContext, scale: CGFloat) {
         let rect = CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)
         context.setFillColor(color.cgColor)
         context.fillEllipse(in: rect)
         context.setStrokeColor(UIColor.white.cgColor)
-        context.setLineWidth(3)
+        context.setLineWidth(3 * scale)
         context.strokeEllipse(in: rect)
     }
 
     /// Beschriftung mit hellem Hintergrund, unten mittig an `point`.
-    private static func label(_ text: String, at point: CGPoint, color: UIColor) {
+    private static func label(_ text: String, at point: CGPoint, color: UIColor, scale: CGFloat) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: UIFont.systemFont(ofSize: 18, weight: .bold),
+            .font: UIFont.systemFont(ofSize: 18 * scale, weight: .bold),
             .foregroundColor: UIColor.black,
         ]
         let size = (trimmed as NSString).size(withAttributes: attributes)
-        let box = CGRect(x: point.x - size.width / 2 - 6, y: point.y - size.height - 4, width: size.width + 12, height: size.height + 4)
+        let padding = 6 * scale
+        let box = CGRect(x: point.x - size.width / 2 - padding, y: point.y - size.height - 4 * scale, width: size.width + 2 * padding, height: size.height + 4 * scale)
         UIColor.white.withAlphaComponent(0.88).setFill()
-        UIBezierPath(roundedRect: box, cornerRadius: 6).fill()
+        UIBezierPath(roundedRect: box, cornerRadius: padding).fill()
         color.setStroke()
-        let border = UIBezierPath(roundedRect: box, cornerRadius: 6)
-        border.lineWidth = 2
+        let border = UIBezierPath(roundedRect: box, cornerRadius: padding)
+        border.lineWidth = 2 * scale
         border.stroke()
-        (trimmed as NSString).draw(at: CGPoint(x: box.minX + 6, y: box.minY + 2), withAttributes: attributes)
+        (trimmed as NSString).draw(at: CGPoint(x: box.minX + padding, y: box.minY + 2 * scale), withAttributes: attributes)
     }
 
     private static func headerBar(_ text: String, width: CGFloat) {

@@ -1,4 +1,5 @@
 import SwiftUI
+import MapKit
 import ELRDDomain
 import ELRDStore
 
@@ -47,6 +48,8 @@ struct MissionMapView: View {
     @State private var viewingPhoto: FileAttachment?
     /// Schritt 122: Auswahl für den GPX-Export.
     @State private var showsExport = AppLaunchOptions.current.demoScreen == .mapExport
+    /// Schritt 163: Großausdruck über mehrere Seiten (Ausschnitt beim Öffnen).
+    @State private var posterRect: PosterRect?
     /// Schritt 114: Auswahl taktischer Zeichen.
     @State private var showsSignPicker = AppLaunchOptions.current.demoScreen == .mapSigns
     /// Schritt 115: Polygon oder Pfeil, der gerade Punkt für Punkt gesetzt wird.
@@ -104,6 +107,20 @@ struct MissionMapView: View {
         }
         .sheet(isPresented: $showsExport) {
             GPXExportSheet(store: store).largeSheet()
+        }
+        .task {
+            // Nur für CI-Bildschirmfotos: Großausdruck öffnen, sobald die Karte steht.
+            guard AppLaunchOptions.current.demoScreen == .mapPoster else { return }
+            try? await Task.sleep(for: .seconds(2))
+            posterRect = PosterRect(rect: proxy.map?.visibleMapRect)
+        }
+        .sheet(item: $posterRect) { poster in
+            MapPosterSheet(
+                mission: store.state.mission,
+                visibleRect: poster.rect ?? proxy.map?.visibleMapRect ?? MKMapRect(),
+                overlays: posterOverlays
+            )
+            .largeSheet()
         }
         .sheet(item: $viewingPhoto) { file in
             JournalImageViewer(file: file, attachments: attachments)
@@ -433,6 +450,12 @@ struct MissionMapView: View {
             }
             Button(action: printSnapshot) {
                 Label("Drucken", systemImage: "printer")
+            }
+            Button {
+                proxy.resetHeading()
+                posterRect = PosterRect(rect: proxy.map?.visibleMapRect)
+            } label: {
+                Label("Großausdruck (mehrere Seiten) …", systemImage: "square.grid.2x2")
             }
 
         } label: {
@@ -776,6 +799,19 @@ struct MissionMapView: View {
         }
     }
 
+    /// Was auf den Großausdruck kommt: wie auf der Karte eingeblendet (Schritt 132).
+    private var posterOverlays: [SituationSnapshotRenderer.Overlay] {
+        SituationSnapshotRenderer.overlays(store.state, attachments: attachments).filter { overlay in
+            switch overlay.kind {
+            case .section: showsSections
+            case .sign: showsSigns
+            case .path(let path): path.kind == .arrow ? showsArrows : showsAreas
+            case .circle, .rectangle, .image: showsAreas
+            case .mission: true
+            }
+        }
+    }
+
     private var hiddenLayerCount: Int {
         [showsSections, showsSigns, showsAreas, showsArrows, showsPhotos].filter { !$0 }.count
     }
@@ -1009,4 +1045,10 @@ private struct PathLabelStyle: LabelStyle {
             .fixedSize()
         }
     }
+}
+
+/// Ausschnitt für den Großausdruck (Schritt 163); `nil` = beim Öffnen sichtbarer Bereich.
+struct PosterRect: Identifiable {
+    let id = UUID()
+    let rect: MKMapRect?
 }

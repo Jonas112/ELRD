@@ -127,7 +127,8 @@ struct WorkspaceTests {
         try store.perform(AssignUnit(patientID: first.id, unitID: nef.id))
         #expect(OpenItem.items(for: store.state, now: Date()).first?.title == "A-1 hat kein Transportmittel", "NEF ist kein Transportmittel (E66)")
         try store.perform(AssignUnit(patientID: first.id, unitID: rtw.id))
-        #expect(OpenItem.items(for: store.state, now: Date()).first?.kind == .notTriaged)
+        // Hochstufung (Schritt 158) steht davor – hier geht es um die Patientenpunkte.
+        #expect(OpenItem.items(for: store.state, now: Date()).first { $0.kind != .alarmEscalation }?.kind == .notTriaged)
     }
 
     @Test func statusCountsSkipDeletedPatients() throws {

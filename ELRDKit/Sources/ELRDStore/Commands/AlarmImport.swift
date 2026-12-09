@@ -51,6 +51,10 @@ public struct AlarmImport: Sendable {
         try draft.updateMission {
             $0.externalAlarm = reference
             if $0.coordinate == nil, let coordinate { $0.coordinate = coordinate }
+            // Schritt 158: Stichwort der Leitstelle merken (auch ohne Platzhalter).
+            if let stichwort = data.alarmstichwort, Alarmstichwort.isHigher(stichwort, than: $0.alarmstichwort) {
+                $0.alarmstichwort = stichwort
+            }
         }
         _ = try draft.addJournalEntry(text: data.journalText, origin: .automatic)
         draft.log(.mission, "Aus Alamos FE2 übernommen (Einsatznummer \(alarm.externalId), Stand \(alarm.revision))", subject: .mission(draft.missionID))

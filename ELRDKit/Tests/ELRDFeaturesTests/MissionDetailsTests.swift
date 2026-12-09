@@ -32,6 +32,18 @@ struct MissionDetailsTests {
         #expect(mission.reason == "VU, 3 Pkw, 1 eingeklemmt", "fremde Änderung bleibt erhalten")
     }
 
+    @Test func alarmstichwortCorrectionAddsNoPlaceholders() throws {
+        let store = try PreviewData.makeStore() // RD 3
+        #expect(store.state.mission.alarmstichwort == .rd3)
+        let units = store.state.activeUnits.count
+        var form = MissionEditForm(mission: store.state.mission)
+        form.alarmstichwort = .rd4
+        #expect(form.hasChanges)
+        try store.perform(EditMission { form.apply(to: &$0) })
+        #expect(store.state.mission.alarmstichwort == .rd4)
+        #expect(store.state.activeUnits.count == units, "Korrektur legt keine Platzhalter an")
+    }
+
     @Test func clearingDispatchNumberStoresNil() throws {
         let store = try PreviewData.makeStore()
         try store.perform(EditMission { $0.dispatchNumber = "123" })

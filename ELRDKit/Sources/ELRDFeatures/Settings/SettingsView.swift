@@ -548,6 +548,9 @@ struct MissionAidsSettingsView: View {
             } footer: {
                 Text("Ausgeschaltete Arten erscheinen weder in der Lage noch als Hinweis oder Mitteilung. Einzelne Punkte lassen sich in der Lage mit ✓ als „zur Kenntnis genommen“ abhaken.")
             }
+            AlarmThresholdSection(thresholds: settings.reminders.effectiveAlarmThresholds, isCustom: settings.reminders.alarmThresholds != nil) { thresholds in
+                save { $0.reminders.alarmThresholds = thresholds }
+            }
             Section {
                 Picker(selection: Binding(
                     get: { settings.triageAlgorithm },
@@ -1158,5 +1161,55 @@ private struct GPXSharesStatusRow: View {
             }
         }
         .padding(.vertical, Spacing.xs)
+    }
+}
+
+/// Schwellen der Stichwort-Hochstufung (Schritt 158, E138): bis wie viele Verletzte
+/// (davon SK 1) ein Stichwort reicht. Standard aus der Fahrzeugtabelle.
+struct AlarmThresholdSection: View {
+    let thresholds: [AlarmThreshold]
+    let isCustom: Bool
+    /// `nil` = Standard wiederherstellen.
+    let onChange: ([AlarmThreshold]?) -> Void
+
+    var body: some View {
+        Section {
+            ForEach(thresholds) { threshold in
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    Text("\(threshold.stichwortRaw) – \(threshold.stichwort?.summary ?? "")").font(.headline)
+                    Stepper(value: binding(threshold, \.maxPatients), in: 0...99) {
+                        Text("bis \(threshold.maxPatients) Verletzte")
+                    }
+                    .frame(minHeight: TouchTarget.minimum)
+                    Stepper(value: binding(threshold, \.maxCritical), in: 0...99) {
+                        Text("davon bis \(threshold.maxCritical) SK 1")
+                    }
+                    .frame(minHeight: TouchTarget.minimum)
+                }
+                .padding(.vertical, Spacing.xxs)
+                .accessibilityElement(children: .contain)
+            }
+            if isCustom {
+                Button("Standard aus der Fahrzeugtabelle") { onChange(nil) }
+                    .frame(minHeight: TouchTarget.minimum)
+            }
+        } header: {
+            Text("Stichwort-Hochstufung")
+        } footer: {
+            Text("Übersteigt die Lage das alarmierte Stichwort, schlägt die Lage unter „Offene Punkte“ das kleinste ausreichende vor. Verletzte zählen mit SK 1–3 und ungesichtet, auch schon abtransportierte. Standard: so viele Verletzte wie RTW, so viele SK 1 wie NEF. Ein Tipp vermerkt die Hochstufung im Tagebuch und legt die zusätzlichen Platzhalter an – alarmieren muss weiterhin die ILS.")
+        }
+    }
+
+    private func binding(_ threshold: AlarmThreshold, _ keyPath: WritableKeyPath<AlarmThreshold, Int>) -> Binding<Int> {
+        Binding(
+            get: { threshold[keyPath: keyPath] },
+            set: { value in
+                var list = thresholds
+                if let index = list.firstIndex(where: { $0.id == threshold.id }) {
+                    list[index][keyPath: keyPath] = max(0, value)
+                }
+                onChange(list)
+            }
+        )
     }
 }

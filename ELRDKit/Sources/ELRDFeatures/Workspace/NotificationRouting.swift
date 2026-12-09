@@ -33,6 +33,7 @@ enum NotificationPayload {
         case .messages: "messages"
         case .situationReport: "situationReport"
         case .hospitals: "hospitals"
+        case .raiseAlarm(let stichwort): "raiseAlarm:\(stichwort.rawValue)"
         }
     }
 
@@ -48,6 +49,7 @@ enum NotificationPayload {
         switch parts[0] {
         case "patient": return UUID(uuidString: parts[1]).map { .patient(PatientID($0)) }
         case "section": return WorkspaceSection(rawValue: parts[1]).map { .section($0) }
+        case "raiseAlarm": return Alarmstichwort(rawValue: parts[1]).map { .raiseAlarm($0) }
         default: return nil
         }
     }

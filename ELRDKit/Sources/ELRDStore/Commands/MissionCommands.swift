@@ -570,10 +570,58 @@ public struct AddAlarmstichwort: MissionCommand {
             at: draft.context.now
         )
         for unit in units { try draft.insert(unit) }
+        // Schritt 158: Das höchste alarmierte Stichwort gilt als aktuelles.
+        if Alarmstichwort.isHigher(stichwort, than: draft.mission.alarmstichwort) {
+            try draft.updateMission { $0.alarmstichwort = stichwort }
+        }
         draft.log(.unit, "Alarmstichwort \(stichwort.rawValue) hinzugefügt: \(stichwort.summary)\(AddMasterUnits.placeText(section))")
         return units
     }
 }
+
+/// Erhöht das Alarmstichwort (Schritt 158, I-127, E138): legt nur die zusätzlich
+/// nötigen Platzhalter an (Differenz zum bisherigen Stichwort) und vermerkt die
+/// Hochstufung mit Begründung im Tagebuch. Die Alarmierung selbst macht die ILS.
+public struct RaiseAlarmstichwort: MissionCommand {
+    public let stichwort: Alarmstichwort
+    /// Begründung fürs Tagebuch, z. B. „5 Verletzte, davon 2 SK 1“.
+    public let reason: String?
+    public let sectionID: SectionID?
+
+    public init(to stichwort: Alarmstichwort, reason: String? = nil, sectionID: SectionID? = nil) {
+        self.stichwort = stichwort
+        self.reason = reason
+        self.sectionID = sectionID
+    }
+
+    @discardableResult
+    public func execute(_ draft: inout MissionDraft) throws -> [MissionUnit] {
+        let previous = draft.mission.alarmstichwort
+        if let previous, previous >= stichwort {
+            throw CommandError.invalid("\(previous.rawValue) ist schon alarmiert.")
+        }
+        let section = try unitTargetSection(sectionID, in: draft)
+        let units = MissionUnit.placeholders(
+            types: stichwort.additionalUnitsToCreate(from: previous),
+            missionID: draft.missionID,
+            sectionID: section?.id,
+            existing: draft.all(MissionUnit.self),
+            author: draft.context.session.userID,
+            at: draft.context.now
+        )
+        for unit in units { try draft.insert(unit) }
+        try draft.updateMission { $0.alarmstichwort = stichwort }
+        let added = stichwort.additionalSummary(from: previous)
+        var text = "Alarmstichwort erhöht: \(previous?.rawValue ?? "ohne") → \(stichwort.rawValue)"
+        if let reason, !reason.isEmpty { text += " (\(reason))" }
+        text += "."
+        if !added.isEmpty { text += " Nachgefordert als Platzhalter: \(added)." }
+        _ = try draft.addJournalEntry(text: text, origin: .automatic)
+        draft.log(.unit, "Alarmstichwort erhöht auf \(stichwort.rawValue)\(added.isEmpty ? "" : ": \(added)")\(AddMasterUnits.placeText(section))")
+        return units
+    }
+}
+
 
 /// Texteintrag im Einsatztagebuch.
 public struct AddJournalText: MissionCommand {

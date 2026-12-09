@@ -56,6 +56,7 @@ struct AlarmImportTests {
         #expect(state.mission.externalAlarm?.revision == 2)
         #expect(state.mission.coordinate?.latitude == 49.9811)
         #expect(state.mission.coordinate?.longitude == 10.1003)
+        #expect(state.mission.alarmstichwort == .rd4, "Stichwort der Leitstelle gemerkt (Schritt 158)")
         #expect(state.journal.contains { $0.origin == .automatic && $0.text.contains("Einsatz aus Alamos FE2 übernommen") && $0.text.contains("Bus auf Seite") })
 
         let units = state.units.filter { !$0.isDeleted }
@@ -134,6 +135,7 @@ struct AlarmImportTests {
         try store.perform(ApplyAlarmUpdate(alarm: second, masterUnits: [rtw, nef]))
         let state = store.state
         #expect(state.mission.externalAlarm?.revision == 3)
+        #expect(state.mission.alarmstichwort == .rd5, "höheres Stichwort aus FE2 übernommen")
         #expect(state.units.filter { !$0.isDeleted }.count == unitsBefore + 1)
         #expect(state.units.contains { $0.callsign == "JOH SWFT 71/1" && $0.type == .rtw && !$0.isDeleted })
         #expect(state.patients.filter { !$0.isDeleted }.count == 3)

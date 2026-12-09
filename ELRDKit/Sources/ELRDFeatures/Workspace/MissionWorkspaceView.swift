@@ -33,6 +33,8 @@ public struct MissionWorkspaceView: View {
     /// Schritt 133: „Rückgängig“ nach schnellen Aktionen (ersetzt den Hinweis nur für neue Patienten).
     @State private var undoCenter = UndoCenter()
     @State private var errorMessage: String?
+    /// Schritt 158: Rückfrage vor dem Erhöhen des Alarmstichworts.
+    @State private var pendingRaise: Alarmstichwort?
     @State private var patientQuery = PatientListQuery()
     /// Geöffnete Patienten im Bereich (Navigation per Wert).
     @State private var path: [PatientID] = []
@@ -295,6 +297,16 @@ public struct MissionWorkspaceView: View {
         }
         .sheet(isPresented: $showsDetails) { MissionDetailsView(store: store, people: people).largeSheet() }
         .sheet(item: $reviewedAlarm) { alamosReview($0) }
+        .alert(
+            pendingRaise.map { "\($0.rawValue) auslösen?" } ?? "",
+            isPresented: Binding(get: { pendingRaise != nil }, set: { if !$0 { pendingRaise = nil } }),
+            presenting: pendingRaise
+        ) { stichwort in
+            Button("\(stichwort.rawValue) vermerken") { raiseAlarm(to: stichwort) }
+            Button("Abbrechen", role: .cancel) {}
+        } message: { stichwort in
+            Text(raiseAlarmMessage(stichwort))
+        }
         .alert("Aktion nicht möglich", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -577,6 +589,31 @@ public struct MissionWorkspaceView: View {
         case .messages: showsMessages = true
         // Lagemeldung und Kliniken öffnet die Lage selbst.
         case .situationReport, .hospitals: selection = .overview
+        case .raiseAlarm(let stichwort): pendingRaise = stichwort
+        }
+    }
+
+    /// Schritt 158: Text der Rückfrage – was sich ändert und dass die ILS alarmiert.
+    private func raiseAlarmMessage(_ stichwort: Alarmstichwort) -> String {
+        let previous = store.state.mission.alarmstichwort
+        let added = stichwort.additionalSummary(from: previous)
+        var parts: [String] = []
+        if let escalation = OpenItem.escalation(for: store.state, reminders: (appSettings?.settings ?? AppSettings()).reminders) {
+            parts.append("Lage: \(escalation.situationText).")
+        }
+        parts.append(added.isEmpty
+            ? "Das Stichwort wird im Tagebuch vermerkt."
+            : "Legt zusätzlich \(added) als Platzhalter an und vermerkt die Hochstufung im Tagebuch.")
+        parts.append("Die Alarmierung selbst läuft über die ILS.")
+        return parts.joined(separator: " ")
+    }
+
+    private func raiseAlarm(to stichwort: Alarmstichwort) {
+        let reason = OpenItem.escalation(for: store.state, reminders: (appSettings?.settings ?? AppSettings()).reminders)?.situationText
+        do {
+            _ = try store.perform(RaiseAlarmstichwort(to: stichwort, reason: reason))
+        } catch {
+            errorMessage = ErrorText.message(for: error)
         }
     }
 

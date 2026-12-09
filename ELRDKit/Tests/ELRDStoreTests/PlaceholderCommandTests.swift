@@ -75,4 +75,31 @@ struct PlaceholderCommandTests {
         #expect(replaced.type == .sonstiges)
         #expect(replaced.typeDisplayName == "HVO")
     }
+
+    // MARK: Schritt 158 – Stichwort-Hochstufung
+
+    @Test func alarmstichwortIsRememberedAsHighest() throws {
+        let fixture = try StoreFixture()
+        let store = try fixture.newMission()
+        #expect(store.state.mission.alarmstichwort == nil)
+        _ = try store.perform(AddAlarmstichwort(.rd3))
+        _ = try store.perform(AddAlarmstichwort(.rd1))
+        #expect(store.state.mission.alarmstichwort == .rd3, "niedrigeres Stichwort senkt nicht")
+    }
+
+    @Test func raiseAddsOnlyTheDifferenceAndWritesJournal() throws {
+        let fixture = try StoreFixture()
+        let store = try fixture.newMission()
+        _ = try store.perform(AddAlarmstichwort(.rd3)) // Platzhalter 1–3
+        let added = try store.perform(RaiseAlarmstichwort(to: .rd4, reason: "3 Verletzte, davon 1 SK 1"))
+        #expect(added.map(\.displayName) == ["RTW (Platzhalter 4)", "RTW (Platzhalter 5)", "NEF (Platzhalter 6)"])
+        #expect(store.state.mission.alarmstichwort == .rd4)
+        #expect(store.state.journal.contains {
+            $0.text == "Alarmstichwort erhöht: RD 3 → RD 4 (3 Verletzte, davon 1 SK 1). Nachgefordert als Platzhalter: 2 RTW, 1 NEF."
+        })
+        #expect(throws: CommandError.invalid("RD 4 ist schon alarmiert.")) {
+            try store.perform(RaiseAlarmstichwort(to: .rd2))
+        }
+    }
+
 }

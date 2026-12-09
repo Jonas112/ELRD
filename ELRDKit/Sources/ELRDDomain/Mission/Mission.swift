@@ -56,6 +56,8 @@ public struct Mission: VersionedEntity, MissionScoped {
     public var isTutorial: Bool?
     /// Aus dem Alarmierungssystem übernommen (Schritt 140, Alamos FE2); `nil` = von Hand angelegt.
     public var externalAlarm: ExternalAlarmReference?
+    /// Zuletzt alarmiertes Stichwort (Schritt 158); `nil` = unbekannt bzw. ohne Stichwort.
+    public var alarmstichwort: Alarmstichwort?
 
     public init(
         id: MissionID = MissionID(),

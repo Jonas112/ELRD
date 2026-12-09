@@ -142,6 +142,21 @@ struct MissionDetailsView: View {
                 }
             }
             .padding(.vertical, Spacing.s)
+            // Schritt 158: Grundlage der Stichwort-Hochstufung; hier nur korrigieren, ohne Platzhalter.
+            VStack(alignment: .leading, spacing: Spacing.s) {
+                Text("Alarmstichwort").foregroundStyle(.secondary)
+                FlowLayout(spacing: Spacing.s) {
+                    ForEach(Alarmstichwort.allCases) { stichwort in
+                        ChoiceChip(stichwort.rawValue, isSelected: form.alarmstichwort == stichwort, minHeight: 48, background: Surface.elevated) {
+                            form.alarmstichwort = form.alarmstichwort == stichwort ? nil : stichwort
+                        }
+                    }
+                }
+                Text("Nur zur Korrektur – legt keine Platzhalter an. Erhöhen mit Nachforderung: über den Vorschlag in der Lage oder „Einheiten“ › Alarmstichwort.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, Spacing.s)
             labeledField("Einsatzort", prompt: "Adresse oder Beschreibung", text: $form.location)
             labeledField("ILS-Einsatznummer", prompt: "Freitext", text: $form.dispatchNumber)
                 .textInputAutocapitalization(.characters)

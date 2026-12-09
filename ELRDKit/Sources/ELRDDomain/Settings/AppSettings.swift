@@ -164,6 +164,15 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
     public var hiddenOpenItemKinds: [String] = []
     /// Automatisches Lagebild ins Tagebuch alle … Minuten (Schritt 109), 0 = aus.
     public var situationSnapshotMinutes: Int = 0
+    /// Schwellen der Stichwort-Hochstufung (Schritt 158, E138); `nil` = Standard aus der Fahrzeugtabelle.
+    public var alarmThresholds: [AlarmThreshold]?
+
+    /// Schwellen für alle Stichworte (fehlende mit Standard).
+    public var effectiveAlarmThresholds: [AlarmThreshold] {
+        Alarmstichwort.allCases.map { stichwort in
+            alarmThresholds?.first { $0.stichwort == stichwort } ?? .standard(for: stichwort)
+        }
+    }
 
     /// Nachsichtungsfrist einer Kategorie (nur SK 2 und SK 3).
     public func retriageMinutes(for triage: Sichtungskategorie) -> Int {
@@ -191,6 +200,7 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
         retriageMinutesSK3 = try container.decodeIfPresent(Int.self, forKey: .retriageMinutesSK3) ?? defaults.retriageMinutesSK3
         hiddenOpenItemKinds = try container.decodeIfPresent([String].self, forKey: .hiddenOpenItemKinds) ?? []
         situationSnapshotMinutes = try container.decodeIfPresent(Int.self, forKey: .situationSnapshotMinutes) ?? defaults.situationSnapshotMinutes
+        alarmThresholds = try? container.decodeIfPresent([AlarmThreshold].self, forKey: .alarmThresholds)
     }
 
     /// Auswahl in den Einstellungen.

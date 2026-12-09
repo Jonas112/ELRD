@@ -11,6 +11,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         // Reihenfolge = Dringlichkeit.
         case criticalWithoutTransport
         case criticalNotRegistered
+        /// Lage übersteigt das alarmierte Stichwort (Schritt 158).
+        case alarmEscalation
         /// Lagemeldung an die ILS fällig (Schritt 69).
         case situationReportDue
         case notTriaged
@@ -35,6 +37,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             switch self {
             case .criticalWithoutTransport: "criticalWithoutTransport"
             case .criticalNotRegistered: "criticalNotRegistered"
+            case .alarmEscalation: "alarmEscalation"
             case .situationReportDue: "situationReportDue"
             case .notTriaged: "notTriaged"
             case .urgentWithoutTransport: "urgentWithoutTransport"
@@ -53,6 +56,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             switch self {
             case .criticalWithoutTransport: "SK 1 ohne Transportmittel"
             case .criticalNotRegistered: "SK 1 nicht in der Klinik angemeldet"
+            case .alarmEscalation: "Alarmstichwort erhöhen"
             case .situationReportDue: "Lagemeldung fällig"
             case .notTriaged: "Patient noch ungesichtet"
             case .urgentWithoutTransport: "SK 2 ohne Transportmittel"
@@ -67,7 +71,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         }
 
         public static let allCases: [Kind] = [
-            .criticalWithoutTransport, .criticalNotRegistered, .situationReportDue, .notTriaged,
+            .criticalWithoutTransport, .criticalNotRegistered, .alarmEscalation, .situationReportDue, .notTriaged,
             .urgentWithoutTransport, .longWait, .hospitalOverloaded, .retriageDue, .arrivalOverdue,
             .placeholderOverdue, .placeholderUnits, .unreadMessages,
         ]
@@ -80,6 +84,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         case messages
         case situationReport
         case hospitals
+        /// Stichwort erhöhen (Schritt 158): Rückfrage, dann Platzhalter und Tagebucheintrag.
+        case raiseAlarm(Alarmstichwort)
     }
 
     public let id: String
@@ -155,6 +161,11 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                     "\(destination.name) · \(patient.registrationState.displayName)", "Anmelden"
                 ))
             }
+        }
+
+        // Schritt 158: Lage übersteigt das alarmierte Stichwort.
+        if !state.mission.isClosed, let suggestion = Self.escalation(for: state, reminders: reminders) {
+            items.append(Self.item(for: suggestion))
         }
 
         for load in HospitalDistribution.loads(state) where !load.overloadedTriages.isEmpty {
@@ -256,6 +267,43 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         return items.enumerated()
             .sorted { ($0.element.kind, $0.offset) < ($1.element.kind, $1.offset) }
             .map(\.element)
+    }
+
+    /// Vorschlag zur Hochstufung mit den eingestellten Schwellen.
+    public static func escalation(for state: MissionState, reminders: ReminderSettings) -> AlarmEscalation? {
+        let counts = AlarmEscalation.counts(state.patients)
+        return AlarmEscalation.evaluate(
+            current: state.mission.alarmstichwort,
+            patients: counts.patients,
+            critical: counts.critical,
+            thresholds: reminders.effectiveAlarmThresholds
+        )
+    }
+
+    static func item(for escalation: AlarmEscalation) -> OpenItem {
+        let current = escalation.current.rawValue
+        if let suggested = escalation.suggested {
+            let added = suggested.additionalSummary(from: escalation.current)
+            let beyond = escalation.exceedsHighest ? " – reicht auch nicht, MANV-Alarmierung bei der ILS prüfen" : ""
+            return OpenItem(
+                id: "alarmEscalation-\(current)-\(suggested.rawValue)",
+                kind: .alarmEscalation,
+                triage: nil,
+                title: "\(suggested.rawValue) auslösen?",
+                detail: "\(escalation.situationText) – mehr, als \(current) abdeckt\(added.isEmpty ? "" : "; zusätzlich \(added)")\(beyond)",
+                actionTitle: "\(suggested.rawValue) auslösen",
+                target: .raiseAlarm(suggested)
+            )
+        }
+        return OpenItem(
+            id: "alarmEscalation-\(current)-beyond",
+            kind: .alarmEscalation,
+            triage: nil,
+            title: "Lage übersteigt \(current)",
+            detail: "\(escalation.situationText) – MANV-Alarmierung bei der ILS prüfen, Nachforderung planen",
+            actionTitle: "Einheiten",
+            target: .section(.organisation)
+        )
     }
 
     private static func patientItem(

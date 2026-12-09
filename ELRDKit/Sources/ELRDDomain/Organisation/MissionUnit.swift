@@ -156,8 +156,20 @@ public extension MissionUnit {
         author: UserID?,
         at date: Date
     ) -> [MissionUnit] {
+        placeholders(types: stichwort.unitsToCreate, missionID: missionID, sectionID: sectionID, existing: units, author: author, at: date)
+    }
+
+    /// Platzhalter für die angegebenen Typen mit fortlaufenden Nummern (Schritt 158).
+    static func placeholders(
+        types: [UnitType],
+        missionID: MissionID,
+        sectionID: SectionID?,
+        existing units: some Sequence<MissionUnit>,
+        author: UserID?,
+        at date: Date
+    ) -> [MissionUnit] {
         let firstNumber = nextPlaceholderNumber(existing: units)
-        return stichwort.unitsToCreate.enumerated().map { offset, type in
+        return types.enumerated().map { offset, type in
             MissionUnit(
                 missionID: missionID,
                 metadata: .new(by: author, at: date),

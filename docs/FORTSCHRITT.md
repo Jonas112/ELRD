@@ -267,6 +267,15 @@ Status: ⬜ offen · 🔨 in Arbeit · 🧪 wartet auf Build in Xcode · ✅ fer
 |---|---|---|
 | 157 | Sichtschutz (I-141): Deckblatt im App-Umschalter statt Einsatzdaten, Hinweis nach Bildschirmfoto mit Personendaten; Einstellung „Sichtschutz“ (Standard an) | 🔨 |
 
+## Z – Ideen I-127, I-131, I-132, I-130 (von Jonas beauftragt 2026-12-09)
+
+| Nr. | Schritt | Status |
+|---|---|---|
+| 158 | Stichwort-Hochstufung (I-127, E138): Einsatz merkt sein Stichwort, einstellbare Schwellen je Stichwort, offener Punkt „RD x auslösen?“, Tipp legt die zusätzlichen Platzhalter an und schreibt ins Tagebuch | 🔨 |
+| 159 | Lageleiste selbst zusammenstellen (I-131): Zähler und Schnellknöpfe der festen Leiste je Gerät wählbar | ⬜ |
+| 160 | Patientenübergabe zwischen Abschnitten mit Annahme (I-132): nur im geteilten Einsatz, wenn der Zielabschnitt einen eigenen Teilnehmer hat; „unterwegs“ bis zur Annahme, nach Frist offener Punkt | ⬜ |
+| 161 | Lehrfälle markieren (I-130): anonymisiert nur strukturierte Daten (SK-Verlauf, Verletzungen, ABCD, Altersgruppe, Geschlecht, Einsatzart) in eine Fallsammlung, daraus Übungspatienten | ⬜ |
+
 ## Übergabenotizen
 - **Schritt 1 (2026-10-17):** Altes Repo analysiert, Inventar in `FUNKTIONEN.md`, Zielbild in `ARCHITEKTUR.md`, Beschlüsse in `ENTSCHEIDUNGEN.md`. Noch kein Code. Für Schritt 2 offen: Xcode-Version auf Jonas' Mac (für das Projektformat).
 - **Schritt 2 (2026-10-17):** Jonas nutzt Xcode 26.6. Projekt `ELRD.xcodeproj` (objectVersion 77) mit synchronisiertem Ordner `ELRD/` – neue Dateien dort erscheinen automatisch, `project.pbxproj` muss nicht angefasst werden. Lokales Package `ELRDKit` (ein Produkt `ELRDKit`, 8 Module als Platzhalter, Test-Target `ELRDDomainTests` mit Swift Testing). Neue Module = neues Target in `ELRDKit/Package.swift` + Eintrag im Produkt. Bundle-ID vorläufig `ELRD.App`, Team in Xcode unter „Signing & Capabilities“ setzen. CI: `.github/workflows/build.yml` auf `macos-26`, läuft nur bei Code-Änderungen; Build-Logs als Artefakt. CI grün (Build + Tests auf iPad-Simulator, Xcode 26.6). Claude prüft Builds selbst per `gh run list/view -R Jonas112/ELRD` (Fehler stehen als Annotationen; Log-Download ist über den Proxy gesperrt). Jonas: lokal einmal öffnen und Team unter „Signing & Capabilities“ setzen.

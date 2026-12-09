@@ -30,6 +30,8 @@ struct MissionEditForm: Equatable {
     var odometerStart: String
     var odometerEnd: String
     var commanderID: UserID?
+    /// Zuletzt alarmiertes Stichwort (Schritt 158), hier nur zur Korrektur – ohne Platzhalter.
+    var alarmstichwort: Alarmstichwort?
 
     private let original: Snapshot
 
@@ -44,6 +46,7 @@ struct MissionEditForm: Equatable {
         let odometerStart: Int?
         let odometerEnd: Int?
         let commanderID: UserID?
+        let alarmstichwort: Alarmstichwort?
     }
 
     init(mission: Mission) {
@@ -56,12 +59,14 @@ struct MissionEditForm: Equatable {
         odometerStart = mission.odometerStart.map(String.init) ?? ""
         odometerEnd = mission.odometerEnd.map(String.init) ?? ""
         commanderID = mission.commanderID
+        alarmstichwort = mission.alarmstichwort
         original = Snapshot(
             reason: Self.trimmed(reason), type: type, location: Self.trimmed(location),
             dispatchNumber: Self.trimmed(dispatchNumber),
             startedAt: startedAt, endedAt: endedAt,
             odometerStart: mission.odometerStart, odometerEnd: mission.odometerEnd,
-            commanderID: commanderID
+            commanderID: commanderID,
+            alarmstichwort: alarmstichwort
         )
     }
 
@@ -110,7 +115,8 @@ struct MissionEditForm: Equatable {
             endedAt: endedAt,
             odometerStart: Self.parseKilometers(odometerStart) ?? original.odometerStart,
             odometerEnd: Self.parseKilometers(odometerEnd) ?? original.odometerEnd,
-            commanderID: commanderID
+            commanderID: commanderID,
+            alarmstichwort: alarmstichwort
         )
     }
 
@@ -128,6 +134,7 @@ struct MissionEditForm: Equatable {
         if now.odometerStart != original.odometerStart { mission.odometerStart = now.odometerStart }
         if now.odometerEnd != original.odometerEnd { mission.odometerEnd = now.odometerEnd }
         if now.commanderID != original.commanderID { mission.commanderID = now.commanderID }
+        if now.alarmstichwort != original.alarmstichwort { mission.alarmstichwort = now.alarmstichwort }
     }
 
     private static func trimmed(_ text: String) -> String {

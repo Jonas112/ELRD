@@ -207,6 +207,10 @@ public struct ApplyAlarmUpdate: MissionCommand {
             $0.externalAlarm?.applied = snapshot
             $0.externalAlarm?.dismissedRevision = nil
             if $0.coordinate == nil, let coordinate { $0.coordinate = coordinate }
+            // Schritt 158: höheres Stichwort aus FE2 übernehmen (Fahrzeuge kommen als eigene Ereignisse).
+            if selection.keyword, let stichwort = alarm.data.alarmstichwort, Alarmstichwort.isHigher(stichwort, than: $0.alarmstichwort) {
+                $0.alarmstichwort = stichwort
+            }
         }
         _ = try draft.addJournalEntry(text: update.journalText(for: selection), origin: .automatic)
         draft.log(.mission, "Änderung aus Alamos FE2 übernommen (Stand \(alarm.revision), \(selection.count) Punkte)", subject: .mission(draft.missionID))

@@ -63,13 +63,45 @@ struct WorkspaceTests {
         let store = try PreviewData.makeStore()
         let items = OpenItem.items(for: store.state, now: Date())
         #expect(items.map(\.kind) == [
-            .criticalWithoutTransport, .notTriaged, .urgentWithoutTransport, .urgentWithoutTransport, .placeholderUnits,
+            .criticalWithoutTransport, .alarmEscalation, .notTriaged, .urgentWithoutTransport, .urgentWithoutTransport, .placeholderUnits,
         ])
         #expect(items.first?.title == "A-1 hat kein Transportmittel")
         #expect(items.first?.target == .patient(store.state.activePatients[0].id), "führt direkt zum Patienten")
         #expect(items.last?.title == "3 Platzhalter ohne Fahrzeug")
         #expect(items.last?.detail == "2 RTW, 1 NEF")
         #expect(items.last?.target == .section(.organisation))
+    }
+
+    // MARK: Schritt 158 – Stichwort-Hochstufung
+
+    @Test func escalationSuggestsSmallestSufficientStichwort() throws {
+        let store = try PreviewData.makeStore() // RD 3, 7 Verletzte (1 SK 1)
+        let beyond = try #require(OpenItem.items(for: store.state, now: Date()).first { $0.kind == .alarmEscalation })
+        #expect(beyond.title == "RD 5 auslösen?", "auch RD 5 reicht nicht für 7 – trotzdem höchstes vorschlagen")
+        #expect(beyond.detail.contains("MANV-Alarmierung bei der ILS prüfen"))
+        #expect(beyond.target == .raiseAlarm(.rd5))
+
+        // Eigene Schwelle: RD 4 reicht bis 8 Verletzte, 2 SK 1.
+        var reminders = ReminderSettings()
+        reminders.alarmThresholds = [AlarmThreshold(.rd4, maxPatients: 8, maxCritical: 2)]
+        let item = try #require(OpenItem.items(for: store.state, now: Date(), reminders: reminders).first { $0.kind == .alarmEscalation })
+        #expect(item.title == "RD 4 auslösen?")
+        #expect(item.detail == "7 Verletzte, davon 1 SK 1 – mehr, als RD 3 abdeckt; zusätzlich 2 RTW, 1 NEF")
+        #expect(item.actionTitle == "RD 4 auslösen")
+
+        _ = try store.perform(RaiseAlarmstichwort(to: .rd4, reason: "7 Verletzte, davon 1 SK 1"))
+        #expect(!OpenItem.items(for: store.state, now: Date(), reminders: reminders).contains { $0.kind == .alarmEscalation })
+
+        // Höchstes Stichwort alarmiert und überschritten → Hinweis ohne weitere Stufe.
+        _ = try store.perform(RaiseAlarmstichwort(to: .rd5))
+        let top = try #require(OpenItem.items(for: store.state, now: Date()).first { $0.kind == .alarmEscalation })
+        #expect(top.title == "Lage übersteigt RD 5")
+        #expect(top.target == .section(.organisation))
+    }
+
+    @Test func escalationTargetSurvivesNotificationPayload() {
+        let encoded = NotificationPayload.encode(.raiseAlarm(.rd4))
+        #expect(NotificationPayload.decode(encoded) == .raiseAlarm(.rd4))
     }
 
     @Test func notEmergencyDoctorButTransportCounts() throws {

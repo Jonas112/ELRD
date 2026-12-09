@@ -18,6 +18,8 @@ struct NewMissionForm: Equatable {
     /// Übung (Schritt 88) und ggf. vorbereitete Lage.
     var isExercise = false
     var scenarioID: String?
+    /// Schritt 161: Lehrfälle für die Übungslage „Fallsammlung“.
+    var teachingCases: [TeachingCase] = []
     /// Lernpfad (Schritt 139).
     var isTutorial = false
     /// Übernahme aus Alamos FE2 (Schritt 140).
@@ -64,7 +66,7 @@ struct NewMissionForm: Equatable {
         )
         request.isExercise = isExercise
         request.isTutorial = isTutorial
-        request.scenario = isExercise ? scenarioID.flatMap(ExerciseScenario.scenario(id:)) : nil
+        request.scenario = isExercise ? scenario : nil
         if let alarm {
             request.alarmImport = AlarmImport(
                 alarm: alarm,
@@ -74,6 +76,15 @@ struct NewMissionForm: Equatable {
             )
         }
         return request
+    }
+
+    /// Gewählte Übungslage (auch aus der Fallsammlung).
+    var scenario: ExerciseScenario? {
+        guard let scenarioID else { return nil }
+        if scenarioID == ExerciseScenario.teachingCasesID {
+            return teachingCases.isEmpty ? nil : ExerciseScenario.fromTeachingCases(teachingCases)
+        }
+        return ExerciseScenario.scenario(id: scenarioID)
     }
 
     private static func trimmed(_ text: String) -> String {

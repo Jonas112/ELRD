@@ -667,6 +667,28 @@ public struct RaiseAlarmstichwort: MissionCommand {
 }
 
 
+/// Markiert einen Patienten als Lehrfall (Schritt 161, E144). Nach Einsatzende kommt
+/// er anonymisiert in die Fallsammlung; im Protokoll nur die Nummer.
+public struct SetTeachingCase: MissionCommand {
+    public let patientID: PatientID
+    public let isTeachingCase: Bool
+
+    public init(patientID: PatientID, isTeachingCase: Bool) {
+        self.patientID = patientID
+        self.isTeachingCase = isTeachingCase
+    }
+
+    public func execute(_ draft: inout MissionDraft) throws {
+        guard let patient = draft.get(Patient.self, id: patientID), !patient.metadata.isDeleted else {
+            throw CommandError.notFound(.patient)
+        }
+        guard (patient.isTeachingCase == true) != isTeachingCase else { return }
+        let value: Bool? = isTeachingCase ? true : nil
+        try draft.update(Patient.self, id: patientID) { $0.isTeachingCase = value }
+        draft.log(.patient, isTeachingCase ? "Patient \(patient.number): als Lehrfall markiert" : "Patient \(patient.number): keine Lehrfall-Markierung mehr", subject: .patient(patientID))
+    }
+}
+
 /// Texteintrag im Einsatztagebuch.
 public struct AddJournalText: MissionCommand {
     public let text: String

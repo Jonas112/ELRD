@@ -170,7 +170,7 @@ public struct MovePatient: MissionCommand {
             if patient.handover != nil { try CancelPatientHandover(patientID: patientID).execute(&draft) }
             return
         }
-        // Schritt 160 (E140): Hat der Zielabschnitt im geteilten Einsatz einen eigenen
+        // Schritt 160 (E143): Hat der Zielabschnitt im geteilten Einsatz einen eigenen
         // Teilnehmer, muss er annehmen – bis dahin bleibt der Patient hier „unterwegs“.
         if let target, draft.mission.requiresHandoverAcceptance(to: target.id, by: draft.context.session.userID) {
             if patient.handover?.toSectionID == target.id { return }

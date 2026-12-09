@@ -558,6 +558,18 @@ struct MissionAidsSettingsView: View {
             } footer: {
                 Text("Ausgeschaltete Arten erscheinen weder in der Lage noch als Hinweis oder Mitteilung. Einzelne Punkte lassen sich in der Lage mit ✓ als „zur Kenntnis genommen“ abhaken.")
             }
+            Section {
+                NavigationLink {
+                    TeachingCaseLibraryView()
+                } label: {
+                    LabeledContent("Fallsammlung", value: settings.teachingCases.isEmpty ? "leer" : "\(settings.teachingCases.count) Lehrfälle")
+                }
+                .frame(minHeight: TouchTarget.minimum)
+            } header: {
+                Text("Lehrfälle")
+            } footer: {
+                Text("Patienten lassen sich im Einsatz über „…“ › „Als Lehrfall markieren“ vormerken. Nach Einsatzende kommen sie anonymisiert hierher – nur Sichtungsverlauf, Verletzungen aus dem Katalog, ABCD, Altersgruppe, Geschlecht und Einsatzart. Bei „Neuer Einsatz“ › Übung steht die Fallsammlung als Übungslage bereit.")
+            }
             AlarmThresholdSection(thresholds: settings.reminders.effectiveAlarmThresholds, isCustom: settings.reminders.alarmThresholds != nil) { thresholds in
                 save { $0.reminders.alarmThresholds = thresholds }
             }
@@ -1227,7 +1239,7 @@ struct AlarmThresholdSection: View {
     }
 }
 
-/// Schritt 159 (I-131, E139): Kacheln der festen Lageleiste auf diesem Gerät wählen
+/// Schritt 159 (I-131, E142): Kacheln der festen Lageleiste auf diesem Gerät wählen
 /// und ordnen. „+ Patient“ steht immer rechts daneben.
 struct SituationBarSettingsView: View {
     @Environment(AppSettingsStore.self) private var store: AppSettingsStore?
@@ -1290,5 +1302,59 @@ struct SituationBarSettingsView: View {
 
     private func update(_ items: [SituationBarItem]) {
         do { try store?.update { $0.situationBarItems = SituationBarItem.normalized(items) } } catch { errorMessage = ErrorText.message(for: error) }
+    }
+}
+
+/// Schritt 161 (I-130, E144): Fallsammlung ansehen und Lehrfälle löschen.
+struct TeachingCaseLibraryView: View {
+    @Environment(AppSettingsStore.self) private var store: AppSettingsStore?
+    @State private var errorMessage: String?
+    @State private var confirmsClear = false
+
+    var body: some View {
+        let cases = store?.settings.teachingCases ?? []
+        List {
+            if cases.isEmpty {
+                ContentUnavailableView(
+                    "Noch keine Lehrfälle",
+                    systemImage: "graduationcap",
+                    description: Text("Im Einsatz einen Patienten über „…“ › „Als Lehrfall markieren“ vormerken. Nach Einsatzende erscheint er hier – anonymisiert.")
+                )
+            } else {
+                Section {
+                    ForEach(cases) { item in
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text(item.title).font(.headline)
+                            Text(item.findings).font(.subheadline).foregroundStyle(.secondary)
+                            Text("Übernommen \(item.month)").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, Spacing.xxs)
+                    }
+                    .onDelete { offsets in
+                        let ids = Set(offsets.map { cases[$0].id })
+                        save { $0.teachingCases.removeAll { ids.contains($0.id) } }
+                    }
+                } footer: {
+                    Text("Wischen löscht einen Lehrfall. Soll-Kategorie in Übungen ist die letzte Kategorie im Einsatz.")
+                }
+                Section {
+                    Button("Alle Lehrfälle löschen …", role: .destructive) { confirmsClear = true }
+                        .frame(minHeight: TouchTarget.minimum)
+                }
+            }
+        }
+        .navigationTitle("Fallsammlung")
+        .confirmationDialog("Alle Lehrfälle löschen?", isPresented: $confirmsClear, titleVisibility: .visible) {
+            Button("Alle löschen", role: .destructive) { save { $0.teachingCases = [] } }
+        }
+        .alert("Speichern nicht möglich", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(errorMessage ?? "")
+        }
+    }
+
+    private func save(_ change: (inout AppSettings) -> Void) {
+        do { try store?.update(change) } catch { errorMessage = ErrorText.message(for: error) }
     }
 }

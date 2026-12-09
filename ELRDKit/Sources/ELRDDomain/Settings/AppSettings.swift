@@ -48,6 +48,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var keepsScreenAwake: Bool = true
     /// Schritt 159 (I-131): Kacheln der Lageleiste auf diesem Gerät (Rohwerte); `nil` = Standard.
     public var situationBarItemsRaw: [String]?
+    /// Schritt 161 (I-130): Fallsammlung – anonymisierte Lehrfälle aus beendeten Einsätzen.
+    public var teachingCases: [TeachingCase] = []
 
     /// Kacheln der Lageleiste, bereinigt (Standard: SK 1–3 und ungesichtet).
     public var situationBarItems: [SituationBarItem] {
@@ -92,6 +94,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         gloveMode = try container.decodeIfPresent(Bool.self, forKey: .gloveMode) ?? false
         keepsScreenAwake = try container.decodeIfPresent(Bool.self, forKey: .keepsScreenAwake) ?? defaults.keepsScreenAwake
         situationBarItemsRaw = try? container.decodeIfPresent([String].self, forKey: .situationBarItemsRaw)
+        teachingCases = (try? container.decodeIfPresent([TeachingCase].self, forKey: .teachingCases)) ?? []
         privacyShield = try container.decodeIfPresent(Bool.self, forKey: .privacyShield) ?? defaults.privacyShield
         // Schritt 146 (E132): früheres Feld „nightMode“ wird nicht mehr gelesen – die App folgt
         // der Hell/Dunkel-Einstellung des Systems. Alte Einstellungen bleiben lesbar.
@@ -240,3 +243,25 @@ public struct PhoneEntry: Codable, Hashable, Sendable, Identifiable {
         return URL(string: "tel:\(digits)")
     }
 }
+
+// MARK: - Fallsammlung (Schritt 161)
+
+public extension AppSettings {
+    /// Lehrfälle eines beendeten Einsatzes, die noch nicht in der Fallsammlung sind.
+    /// Übungen liefern keine Lehrfälle.
+    static func newTeachingCases(
+        patients: [Patient],
+        mission: Mission,
+        existing: [TeachingCase],
+        now: Date,
+        calendar: Calendar = .current
+    ) -> [TeachingCase] {
+        guard mission.isClosed, !mission.isExerciseMission else { return [] }
+        let known = Set(existing.map(\.sourceID))
+        return patients
+            .filter { !$0.metadata.isDeleted && $0.isTeachingCase == true && !known.contains($0.id.rawValue) }
+            .sorted { $0.number < $1.number }
+            .map { TeachingCase.make(from: $0, missionType: mission.type, missionStart: mission.startedAt, now: now, calendar: calendar) }
+    }
+}
+

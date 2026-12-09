@@ -222,8 +222,16 @@ struct NewMissionView: View {
                             choose(scenario)
                         }
                     }
+                    // Schritt 161: Lehrfälle aus früheren Einsätzen.
+                    let cases = appSettings?.settings.teachingCases ?? []
+                    if !cases.isEmpty {
+                        ChoiceChip("Fallsammlung (\(cases.count))", isSelected: form.scenarioID == ExerciseScenario.teachingCasesID) {
+                            form.teachingCases = cases
+                            choose(ExerciseScenario.fromTeachingCases(cases))
+                        }
+                    }
                 }
-                if let scenario = form.scenarioID.flatMap(ExerciseScenario.scenario(id:)) {
+                if let scenario = form.scenario {
                     Text("\(scenario.summary). Patienten kommen ungesichtet mit Befunden in der Notiz; die Auswertung steht unter Tagebuch › Verlauf.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
@@ -236,7 +244,8 @@ struct NewMissionView: View {
     private func choose(_ scenario: ExerciseScenario) {
         form.scenarioID = scenario.id
         form.type = scenario.type
-        if form.reason.isEmpty || ExerciseScenario.all.contains(where: { $0.reason == form.reason }) { form.reason = scenario.reason }
+        let known = ExerciseScenario.all.map(\.reason) + [ExerciseScenario.fromTeachingCases([]).reason]
+        if form.reason.isEmpty || known.contains(form.reason) { form.reason = scenario.reason }
         if form.location.isEmpty || form.location == "Übungsgelände" { form.location = scenario.location }
     }
 

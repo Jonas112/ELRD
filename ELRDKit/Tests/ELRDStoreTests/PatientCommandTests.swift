@@ -79,4 +79,22 @@ struct PatientCommandTests {
         #expect(decoded.identifyingFeatures == nil)
         #expect(decoded.number == patient.number)
     }
+
+    // MARK: Schritt 161 – Lehrfall
+
+    @Test func markTeachingCaseLogsOnlyNumber() throws {
+        let fixture = try StoreFixture()
+        let store = try fixture.newMission()
+        let patient = try store.perform(AddPatient(triage: .sk1))
+        try store.perform(EditPatient(patientID: patient.id) { $0.lastName = "Muster" })
+        try store.perform(SetTeachingCase(patientID: patient.id, isTeachingCase: true))
+        #expect(store.state.patients.first { $0.id == patient.id }?.isTeachingCase == true)
+        #expect(store.state.visibleLog.last?.message == "Patient \(patient.number): als Lehrfall markiert")
+        let count = store.state.visibleLog.count
+        try store.perform(SetTeachingCase(patientID: patient.id, isTeachingCase: true))
+        #expect(store.state.visibleLog.count == count, "unverändert, kein Eintrag")
+        try store.perform(SetTeachingCase(patientID: patient.id, isTeachingCase: false))
+        #expect(store.state.patients.first { $0.id == patient.id }?.isTeachingCase == nil)
+    }
 }
+

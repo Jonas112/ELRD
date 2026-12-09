@@ -57,6 +57,8 @@ public struct Patient: VersionedEntity, MissionScoped {
     public var sectionID: SectionID?
     /// Laufende Übergabe an einen anderen Abschnitt, die dort angenommen werden muss (Schritt 160).
     public var handover: PatientHandover?
+    /// Als Lehrfall markiert (Schritt 161): kommt nach Einsatzende anonymisiert in die Fallsammlung.
+    public var isTeachingCase: Bool?
     /// Zugeordnete Einheiten (versorgend/transportierend), in Zuordnungsreihenfolge, ohne Doppelte.
     public private(set) var unitIDs: [UnitID]
     public var destination: HospitalSnapshot?

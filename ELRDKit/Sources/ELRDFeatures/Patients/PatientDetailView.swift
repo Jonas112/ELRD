@@ -192,6 +192,14 @@ struct PatientDetailView: View {
                     showsMerge = true
                 }
                 .disabled(!canEdit || store.state.patients.active.count < 2)
+                // Schritt 161: nach Einsatzende anonymisiert in die Fallsammlung.
+                if !store.state.mission.isExerciseMission {
+                    let marked = patient.isTeachingCase == true
+                    Button(marked ? "Lehrfall-Markierung entfernen" : "Als Lehrfall markieren", systemImage: "graduationcap") {
+                        perform(SetTeachingCase(patientID: patient.id, isTeachingCase: !marked))
+                    }
+                    .disabled(!canEdit)
+                }
                 Button("Patient löschen …", systemImage: "trash", role: .destructive) { confirmsDelete = true }
                     .disabled(!canEdit)
             } label: {
@@ -264,6 +272,7 @@ struct PatientDetailView: View {
         if let features = patient.identifyingFeatures, !features.isEmpty { parts.append(features) }
         parts.append("seit \(patient.metadata.createdAt.formatted(date: .omitted, time: .shortened))")
         parts.append(patient.status.displayName)
+        if patient.isTeachingCase == true { parts.append("Lehrfall") }
         return parts.joined(separator: " · ")
     }
 

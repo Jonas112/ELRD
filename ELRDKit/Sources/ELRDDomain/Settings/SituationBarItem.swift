@@ -1,6 +1,6 @@
 import Foundation
 
-/// Kachel der festen Lageleiste (Schritt 159, I-131, E139): ein Zähler oder ein
+/// Kachel der festen Lageleiste (Schritt 159, I-131, E142): ein Zähler oder ein
 /// Schnellknopf. Welche Kacheln in welcher Reihenfolge erscheinen, stellt jedes
 /// Gerät selbst ein; „+ Patient“ steht immer am Ende (E57).
 public enum SituationBarItem: String, Codable, CaseIterable, Sendable, Identifiable {

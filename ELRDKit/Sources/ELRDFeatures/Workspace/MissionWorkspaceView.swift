@@ -193,6 +193,8 @@ public struct MissionWorkspaceView: View {
         )
         // Schritt 120: bei Einsatzende GPX-Freigaben für Hundeteams löschen.
         .onChange(of: store.state.mission.isClosed) { _, closed in
+            // Schritt 161: markierte Lehrfälle anonymisiert in die Fallsammlung.
+            if closed { collectTeachingCases() }
             guard closed, appSettings?.settings.deletesGPXSharesOnClose ?? true else { return }
             let mission = store.missionID
             Task { await GPXShareCenter.shared.removeAll(for: mission) }
@@ -630,6 +632,21 @@ public struct MissionWorkspaceView: View {
         // Lagemeldung und Kliniken öffnet die Lage selbst.
         case .situationReport, .hospitals: selection = .overview
         case .raiseAlarm(let stichwort): pendingRaise = stichwort
+        }
+    }
+
+    /// Schritt 161: Lehrfälle des beendeten Einsatzes in die Fallsammlung (ohne Doppelte).
+    private func collectTeachingCases() {
+        guard let appSettings else { return }
+        let state = store.state
+        let new = AppSettings.newTeachingCases(
+            patients: state.patients, mission: state.mission, existing: appSettings.settings.teachingCases, now: Date()
+        )
+        guard !new.isEmpty else { return }
+        do {
+            try appSettings.update { $0.teachingCases += new }
+        } catch {
+            errorMessage = ErrorText.message(for: error)
         }
     }
 

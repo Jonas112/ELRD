@@ -1,7 +1,7 @@
 import Foundation
 
 /// Übergabe eines Patienten an einen anderen Abschnitt, die der annehmende
-/// Abschnitt bestätigen muss (Schritt 160, I-132, E140). Bis zur Annahme bleibt
+/// Abschnitt bestätigen muss (Schritt 160, I-132, E143). Bis zur Annahme bleibt
 /// der Patient im abgebenden Abschnitt und gilt als „unterwegs“.
 public struct PatientHandover: Codable, Hashable, Sendable {
     /// Abgebender Abschnitt (`nil` = ohne Abschnitt).

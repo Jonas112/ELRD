@@ -16,6 +16,8 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
         /// Lagemeldung an die ILS fällig (Schritt 69).
         case situationReportDue
         case notTriaged
+        /// Übergabe an einen Abschnitt wartet auf Annahme (Schritt 160).
+        case handoverPending
         case urgentWithoutTransport
         /// SK 3 wartet zu lange ohne Transportmittel (Schritt 69).
         case longWait
@@ -40,6 +42,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             case .alarmEscalation: "alarmEscalation"
             case .situationReportDue: "situationReportDue"
             case .notTriaged: "notTriaged"
+            case .handoverPending: "handoverPending"
             case .urgentWithoutTransport: "urgentWithoutTransport"
             case .longWait: "longWait"
             case .hospitalOverloaded: "hospitalOverloaded"
@@ -59,6 +62,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
             case .alarmEscalation: "Alarmstichwort erhöhen"
             case .situationReportDue: "Lagemeldung fällig"
             case .notTriaged: "Patient noch ungesichtet"
+            case .handoverPending: "Übergabe wartet auf Annahme"
             case .urgentWithoutTransport: "SK 2 ohne Transportmittel"
             case .longWait: "SK 3 wartet zu lange"
             case .hospitalOverloaded: "Klinik über Kontingent"
@@ -72,7 +76,7 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
 
         public static let allCases: [Kind] = [
             .criticalWithoutTransport, .criticalNotRegistered, .alarmEscalation, .situationReportDue, .notTriaged,
-            .urgentWithoutTransport, .longWait, .hospitalOverloaded, .retriageDue, .arrivalOverdue,
+            .handoverPending, .urgentWithoutTransport, .longWait, .hospitalOverloaded, .retriageDue, .arrivalOverdue,
             .placeholderOverdue, .placeholderUnits, .unreadMessages,
         ]
     }
@@ -154,6 +158,25 @@ public struct OpenItem: Identifiable, Equatable, Sendable {
                 break
             }
         }
+        // Schritt 160: Übergaben zwischen Abschnitten, die noch nicht angenommen sind.
+        for patient in patients {
+            guard let handover = patient.handover,
+                  let target = state.sections.first(where: { $0.id == handover.toSectionID && !$0.metadata.isDeleted }) else { continue }
+            let waited = handover.minutesWaiting(now: now)
+            let overdue = reminders.handoverMinutes > 0 && waited >= reminders.handoverMinutes
+            items.append(OpenItem(
+                id: "\(overdue ? "handoverOverdue" : "handover")-\(patient.id.rawValue.uuidString)-\(Int(handover.startedAt.timeIntervalSince1970))",
+                kind: .handoverPending,
+                triage: patient.triage,
+                title: overdue
+                    ? "\(patient.displayName): Übergabe seit \(waited) min nicht angenommen"
+                    : "\(patient.displayName) an „\(target.name)“ übergeben",
+                detail: overdue ? "„\(target.name)“ nachfragen – der Patient gilt als unterwegs" : "wartet auf Annahme durch „\(target.name)“",
+                actionTitle: "Patient öffnen",
+                target: .patient(patient.id)
+            ))
+        }
+
         for patient in patients where patient.triage == .sk1 && patient.status != .released {
             if let destination = patient.destination, patient.registrationState != .angemeldet {
                 items.append(patientItem(
@@ -373,6 +396,7 @@ public struct OpenItemGroup: Identifiable, Equatable, Sendable {
         case .urgentWithoutTransport, .longWait: return "\(count) Patienten\(triage) warten auf ein Transportmittel"
         case .notTriaged: return "\(count) Patienten noch ungesichtet"
         case .retriageDue: return "\(count) Nachsichtungen fällig"
+        case .handoverPending: return "\(count) Übergaben warten auf Annahme"
         case .arrivalOverdue: return "\(count) Einheiten noch nicht eingetroffen"
         default: return "\(count) × \(kind.settingsTitle)"
         }
@@ -407,7 +431,7 @@ public extension OpenItem {
     /// SK 1 bleibt immer einzeln – nichts davon darf in einer Gruppe verschwinden.
     var isGroupable: Bool {
         switch kind {
-        case .urgentWithoutTransport, .longWait, .notTriaged, .retriageDue, .arrivalOverdue: true
+        case .urgentWithoutTransport, .longWait, .notTriaged, .retriageDue, .arrivalOverdue, .handoverPending: true
         default: false
         }
     }

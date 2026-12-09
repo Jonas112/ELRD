@@ -597,6 +597,9 @@ struct MissionAidsSettingsView: View {
                 minutesPicker("Nachsichtung SK 3 alle", value: settings.reminders.retriageMinutesSK3) { value in
                     save { $0.reminders.retriageMinutesSK3 = value }
                 }
+                minutesPicker("Übergabe nicht angenommen ab", value: settings.reminders.handoverMinutes) { value in
+                    save { $0.reminders.handoverMinutes = value }
+                }
                 Toggle(isOn: Binding(
                     get: { settings.reminders.notifiesWhenLocked },
                     set: { on in save { $0.reminders.notifiesWhenLocked = on } }

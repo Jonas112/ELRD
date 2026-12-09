@@ -55,6 +55,8 @@ public struct Patient: VersionedEntity, MissionScoped {
 
     /// Abschnitt, in dem sich der Patient befindet (z. B. Patientenablage).
     public var sectionID: SectionID?
+    /// Laufende Übergabe an einen anderen Abschnitt, die dort angenommen werden muss (Schritt 160).
+    public var handover: PatientHandover?
     /// Zugeordnete Einheiten (versorgend/transportierend), in Zuordnungsreihenfolge, ohne Doppelte.
     public private(set) var unitIDs: [UnitID]
     public var destination: HospitalSnapshot?

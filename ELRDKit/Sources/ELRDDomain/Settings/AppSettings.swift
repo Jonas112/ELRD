@@ -175,6 +175,8 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
     public var situationSnapshotMinutes: Int = 0
     /// Schwellen der Stichwort-Hochstufung (Schritt 158, E138); `nil` = Standard aus der Fahrzeugtabelle.
     public var alarmThresholds: [AlarmThreshold]?
+    /// Übergabe zwischen Abschnitten gilt nach … Minuten ohne Annahme als überfällig (Schritt 160), 0 = aus.
+    public var handoverMinutes: Int = 10
 
     /// Schwellen für alle Stichworte (fehlende mit Standard).
     public var effectiveAlarmThresholds: [AlarmThreshold] {
@@ -210,6 +212,7 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
         hiddenOpenItemKinds = try container.decodeIfPresent([String].self, forKey: .hiddenOpenItemKinds) ?? []
         situationSnapshotMinutes = try container.decodeIfPresent(Int.self, forKey: .situationSnapshotMinutes) ?? defaults.situationSnapshotMinutes
         alarmThresholds = try? container.decodeIfPresent([AlarmThreshold].self, forKey: .alarmThresholds)
+        handoverMinutes = try container.decodeIfPresent(Int.self, forKey: .handoverMinutes) ?? defaults.handoverMinutes
     }
 
     /// Auswahl in den Einstellungen.

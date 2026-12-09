@@ -108,6 +108,10 @@ public struct DeleteSection: MissionCommand {
         for patient in patients {
             try draft.update(Patient.self, id: patient.id) { $0.sectionID = nil }
         }
+        // Schritt 160: Übergaben an diesen Abschnitt entfallen.
+        for patient in draft.active(Patient.self) where patient.handover?.toSectionID == sectionID {
+            try draft.update(Patient.self, id: patient.id) { $0.handover = nil }
+        }
         if section.isInitial {
             try draft.update(MissionSection.self, id: sectionID) { $0.isInitial = false }
         }
@@ -161,11 +165,80 @@ public struct MovePatient: MissionCommand {
         if let first = assigned.first {
             throw CommandError.invalid("Patient \(patient.number) ist \(first.displayName) zugeordnet. Die Einheit in den Abschnitt verschieben.")
         }
-        guard patient.sectionID != sectionID else { return }
+        // Zurück in den eigenen Abschnitt: laufende Übergabe zurücknehmen (z. B. „Rückgängig“).
+        guard patient.sectionID != sectionID else {
+            if patient.handover != nil { try CancelPatientHandover(patientID: patientID).execute(&draft) }
+            return
+        }
+        // Schritt 160 (E140): Hat der Zielabschnitt im geteilten Einsatz einen eigenen
+        // Teilnehmer, muss er annehmen – bis dahin bleibt der Patient hier „unterwegs“.
+        if let target, draft.mission.requiresHandoverAcceptance(to: target.id, by: draft.context.session.userID) {
+            if patient.handover?.toSectionID == target.id { return }
+            let handover = PatientHandover(
+                from: patient.sectionID,
+                to: target.id,
+                startedAt: draft.context.now,
+                startedBy: draft.context.session.userID
+            )
+            try draft.update(Patient.self, id: patientID) { $0.handover = handover }
+            draft.log(.patient, "Patient \(patient.number): Übergabe an „\(target.name)“ – wartet auf Annahme", subject: .patient(patientID))
+            return
+        }
         let destination = sectionID
-        try draft.update(Patient.self, id: patientID) { $0.sectionID = destination }
+        try draft.update(Patient.self, id: patientID) {
+            $0.sectionID = destination
+            $0.handover = nil
+        }
         let targetText = target.map { "„\($0.name)“" } ?? "ohne Abschnitt"
         draft.log(.patient, "Patient \(patient.number) → \(targetText)", subject: .patient(patientID))
+    }
+}
+
+/// Nimmt eine Übergabe an (Schritt 160): Der Patient wechselt in den annehmenden
+/// Abschnitt. Annehmen dürfen dessen Teilnehmer und die Einsatzleitung.
+public struct AcceptPatientHandover: MissionCommand {
+    public let patientID: PatientID
+
+    public init(patientID: PatientID) {
+        self.patientID = patientID
+    }
+
+    public func execute(_ draft: inout MissionDraft) throws {
+        guard let patient = draft.get(Patient.self, id: patientID), !patient.metadata.isDeleted else {
+            throw CommandError.notFound(.patient)
+        }
+        guard let handover = patient.handover else {
+            throw CommandError.invalid("Für Patient \(patient.number) läuft keine Übergabe mehr.")
+        }
+        let target = try activeSection(handover.toSectionID, in: draft)
+        guard draft.mission.canAcceptHandover(to: target.id, by: draft.context.session.userID) else {
+            throw CommandError.invalid("Annehmen kann nur „\(target.name)“ oder die Einsatzleitung.")
+        }
+        let minutes = handover.minutesWaiting(now: draft.context.now)
+        try draft.update(Patient.self, id: patientID) {
+            $0.sectionID = target.id
+            $0.handover = nil
+        }
+        draft.log(.patient, "Patient \(patient.number): Übergabe an „\(target.name)“ angenommen (nach \(minutes) min)", subject: .patient(patientID))
+    }
+}
+
+/// Nimmt eine laufende Übergabe zurück (Schritt 160): Der Patient bleibt im abgebenden Abschnitt.
+public struct CancelPatientHandover: MissionCommand {
+    public let patientID: PatientID
+
+    public init(patientID: PatientID) {
+        self.patientID = patientID
+    }
+
+    public func execute(_ draft: inout MissionDraft) throws {
+        guard let patient = draft.get(Patient.self, id: patientID), !patient.metadata.isDeleted else {
+            throw CommandError.notFound(.patient)
+        }
+        guard let handover = patient.handover else { return }
+        try draft.update(Patient.self, id: patientID) { $0.handover = nil }
+        let name = draft.get(MissionSection.self, id: handover.toSectionID)?.name ?? "Abschnitt"
+        draft.log(.patient, "Patient \(patient.number): Übergabe an „\(name)“ zurückgenommen", subject: .patient(patientID))
     }
 }
 

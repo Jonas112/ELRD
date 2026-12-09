@@ -605,16 +605,23 @@ struct PatientBadgeButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(badge.number)
+            HStack(spacing: Spacing.xs) {
+                Text(badge.number)
+                    .monospacedDigit()
+                // Schritt 160: unterwegs zu einem anderen Abschnitt, Annahme offen.
+                if badge.handoverTarget != nil {
+                    Image(systemName: "arrow.right.circle.fill")
+                }
+            }
                 .font(.headline.weight(.heavy))
-                .monospacedDigit()
                 .foregroundStyle(Color.onTriage(badge.triage))
                 .padding(.horizontal, Spacing.m)
                 .frame(minHeight: TouchTarget.minimum)
                 .background(Color.triage(badge.triage), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Patient \(badge.number), \(badge.triage.displayName) öffnen")
+        .accessibilityLabel(badge.handoverTarget.map { "Patient \(badge.number), \(badge.triage.displayName), unterwegs an \($0), öffnen" }
+            ?? "Patient \(badge.number), \(badge.triage.displayName) öffnen")
     }
 }
 

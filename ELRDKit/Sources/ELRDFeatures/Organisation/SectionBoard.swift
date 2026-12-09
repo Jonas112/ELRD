@@ -9,6 +9,8 @@ struct PatientBadge: Identifiable, Hashable {
     let id: PatientID
     let number: String
     let triage: Sichtungskategorie
+    /// Schritt 160: Übergabe an diesen Abschnitt wartet auf Annahme („unterwegs“).
+    var handoverTarget: String? = nil
 }
 
 /// Einheit mit ihren (nicht entlassenen) Patienten.
@@ -65,13 +67,20 @@ struct SectionColumn: Identifiable, Equatable {
             result.append(SectionColumn(
                 section: section,
                 units: entries(units.filter { $0.sectionID == section.id }),
-                loosePatients: loose.map(Self.badge)
+                loosePatients: loose.map { Self.badge($0, sections: sections) }
             ))
         }
         return result
     }
 
     private static func badge(_ patient: Patient) -> PatientBadge {
-        PatientBadge(id: patient.id, number: patient.number.description, triage: patient.triage)
+        badge(patient, sections: [])
+    }
+
+    static func badge(_ patient: Patient, sections: [MissionSection]) -> PatientBadge {
+        let target = patient.handover.map { handover in
+            sections.first { $0.id == handover.toSectionID }?.name ?? "anderen Abschnitt"
+        }
+        return PatientBadge(id: patient.id, number: patient.number.description, triage: patient.triage, handoverTarget: target)
     }
 }

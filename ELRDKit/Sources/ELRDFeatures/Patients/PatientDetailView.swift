@@ -100,6 +100,7 @@ struct PatientDetailView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.l) {
                     header(patient)
+                    if let handover = patient.handover { handoverBanner(patient, handover) }
                     triageRow(patient)
                     if width >= 1150 {
                         // iPad Pro quer: drei Spalten wie im Mockup.
@@ -326,6 +327,39 @@ struct PatientDetailView: View {
             TriageGuideSheet(store: store, patientID: patientID, algorithm: algorithm)
                 .largeSheet()
         }
+    }
+
+    /// Schritt 160: Übergabe an einen anderen Abschnitt wartet auf Annahme.
+    private func handoverBanner(_ patient: Patient, _ handover: PatientHandover) -> some View {
+        let mission = store.state.mission
+        let target = store.state.sections.first { $0.id == handover.toSectionID }?.name ?? "Abschnitt"
+        let canAccept = canEdit && mission.canAcceptHandover(to: handover.toSectionID, by: store.sessionUserID)
+        return VStack(alignment: .leading, spacing: Spacing.s) {
+            TimelineView(.periodic(from: .now, by: 60)) { context in
+                Label("Unterwegs an „\(target)“ – wartet seit \(handover.minutesWaiting(now: context.date)) min auf Annahme", systemImage: "arrow.right.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(StatusText.warning)
+            }
+            if canEdit {
+                HStack(spacing: Spacing.s) {
+                    if canAccept {
+                        Button { perform(AcceptPatientHandover(patientID: patient.id)) } label: {
+                            Label("Annehmen", systemImage: "checkmark")
+                                .frame(minHeight: TouchTarget.minimum)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                    Button { perform(CancelPatientHandover(patientID: patient.id)) } label: {
+                        Text("Zurücknehmen").frame(minHeight: TouchTarget.minimum)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            }
+        }
+        .padding(Spacing.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Surface.card, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .accessibilityElement(children: .contain)
     }
 
     static let triageOrder: [Sichtungskategorie] = [.sk1, .sk2, .sk3, .unverletzt, .ungesichtet, .verstorben]

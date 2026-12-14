@@ -132,6 +132,15 @@ public struct CateringDue: Equatable, Sendable, Identifiable {
     public let hours: Int
     public let stress: WeatherStress
 
+    public init(stage: CateringStage, dueAt: Date, persons: Int, liters: Int?, hours: Int, stress: WeatherStress) {
+        self.stage = stage
+        self.dueAt = dueAt
+        self.persons = persons
+        self.liters = liters
+        self.hours = hours
+        self.stress = stress
+    }
+
     public var id: String { "\(stage.rawValue)-\(Int(dueAt.timeIntervalSince1970))" }
 }
 

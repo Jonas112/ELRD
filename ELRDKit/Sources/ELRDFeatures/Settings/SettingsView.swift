@@ -589,6 +589,17 @@ struct MissionAidsSettingsView: View {
             CateringSettingsSection(catering: settings.reminders.catering) { catering in
                 save { $0.reminders.catering = catering }
             }
+            // Schritt 168 (I-246).
+            Section {
+                NavigationLink {
+                    HazmatSettingsView()
+                } label: {
+                    LabeledContent("Gefahrgut", value: "\(settings.reminders.hazmat.dangerZoneMeters) / \(settings.reminders.hazmat.cordonMeters) m")
+                        .frame(minHeight: TouchTarget.minimum)
+                }
+            } footer: {
+                Text("Erst-Absperrabstände und eigene Stoffliste für „Gefahrgut“ in der Lage.")
+            }
             Section {
                 Picker(selection: Binding(
                     get: { settings.triageAlgorithm },

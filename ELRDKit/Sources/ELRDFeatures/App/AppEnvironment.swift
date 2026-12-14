@@ -29,6 +29,8 @@ public struct AppLaunchOptions: Equatable, Sendable {
         case patientMerge, mapPoster
         /// I-176: Führungsspanne; I-177: Verpflegung.
         case spanOfControl, catering
+        /// I-246: Gefahrgut nachschlagen.
+        case hazmat
 
         var isAlamos: Bool { [.alamosInbox, .alamosAlarm, .alamosImport, .alamosSettings, .alamosUpdate, .alamosUpdateReview].contains(self) }
 
@@ -95,6 +97,8 @@ public final class AppEnvironment {
     let responseRecorder: OpenItemResponseRecorder
     /// „Was ist neu?“: letzter Blick je Einsatz, nur auf diesem Gerät (Schritt 167).
     let whatsNew: WhatsNewTracker
+    /// Eigene Gefahrgut-Stoffliste, nur auf diesem Gerät (Schritt 168).
+    let hazmatLibrary: HazmatLibrary
     /// Live Activity des geöffneten Einsatzes (Schritt 90).
     let liveActivity: LiveActivityController
     /// Einsätze aus Alamos FE2 über das ELRD-Backend (Schritt 140).
@@ -129,6 +133,7 @@ public final class AppEnvironment {
         notifier = OpenItemNotifier(enabled: !isDemo)
         responseRecorder = OpenItemResponseRecorder(repository: repository)
         whatsNew = WhatsNewTracker(repository: repository)
+        hazmatLibrary = HazmatLibrary(repository: repository)
         liveActivity = LiveActivityController(enabled: !isDemo)
         let alamosKeys: any SecureStore
         if isDemo { alamosKeys = InMemorySecureStore() } else { alamosKeys = KeychainStore() }

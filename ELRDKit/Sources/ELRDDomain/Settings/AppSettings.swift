@@ -184,6 +184,8 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
     public var spanOfControlLimit: Int = 5
     /// Verpflegung der eigenen Kräfte (Schritt 165, I-177).
     public var catering = CateringSettings()
+    /// Gefahrgut: Erst-Absperrabstände und Stoffliste (Schritt 168).
+    public var hazmat = HazmatSettings()
 
     /// Schwellen für alle Stichworte (fehlende mit Standard).
     public var effectiveAlarmThresholds: [AlarmThreshold] {
@@ -222,6 +224,7 @@ public struct ReminderSettings: Codable, Hashable, Sendable {
         handoverMinutes = try container.decodeIfPresent(Int.self, forKey: .handoverMinutes) ?? defaults.handoverMinutes
         spanOfControlLimit = try container.decodeIfPresent(Int.self, forKey: .spanOfControlLimit) ?? defaults.spanOfControlLimit
         catering = (try? container.decodeIfPresent(CateringSettings.self, forKey: .catering)) ?? defaults.catering
+        hazmat = (try? container.decodeIfPresent(HazmatSettings.self, forKey: .hazmat)) ?? defaults.hazmat
     }
 
     /// Auswahl in den Einstellungen.

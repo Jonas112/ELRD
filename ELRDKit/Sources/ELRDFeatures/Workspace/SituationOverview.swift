@@ -24,6 +24,7 @@ struct SituationOverview: View {
         case .handover?: .handover
         case .communicationPlan?, .communicationChart?: .communication
         case .catering?: .catering
+        case .hazmat?: .hazmat
         default: nil
         }
     }
@@ -37,7 +38,7 @@ struct SituationOverview: View {
 
     /// Werkzeuge der Lage (Schritte 67, 71, 73, 75, 76).
     enum Tool: String, Identifiable {
-        case report, checklist, handover, hospitals, leadership, phoneBook, communication, exercise, catering
+        case report, checklist, handover, hospitals, leadership, phoneBook, communication, exercise, catering, hazmat
         var id: String { rawValue }
     }
 
@@ -98,6 +99,7 @@ struct SituationOverview: View {
                 case .communication: CommunicationPlanSheet(store: store)
                 case .exercise: ExerciseDirectorSheet(store: store)
                 case .catering: CateringSheet(store: store, settings: settings.reminders.catering)
+                case .hazmat: HazmatSheet(store: store, settings: settings.reminders.hazmat)
                 }
             }
             .modifier(ToolSheetSizing(tool: tool))
@@ -130,6 +132,8 @@ struct SituationOverview: View {
                 toolButton("Telefonbuch", detail: "ILS, Kliniken, Führung", symbol: "phone", tool: .phoneBook)
                 toolButton("Kommunikation", detail: communicationDetail, symbol: "antenna.radiowaves.left.and.right.circle", tool: .communication)
                 toolButton("Verpflegung", detail: cateringDetail, symbol: "cup.and.saucer", tool: .catering)
+                // Schritt 168 (I-246).
+                toolButton("Gefahrgut", detail: "Warntafel, Abstand", symbol: "exclamationmark.triangle", tool: .hazmat)
             }
         }
     }

@@ -216,7 +216,11 @@ public struct MarkUnitArrived: MissionCommand {
             throw CommandError.notFound(.unit)
         }
         guard unit.expectedArrival != nil else { return }
-        try draft.update(MissionUnit.self, id: unitID) { $0.expectedArrival = nil }
+        let now = draft.context.now
+        try draft.update(MissionUnit.self, id: unitID) {
+            $0.expectedArrival = nil
+            $0.arrivedAt = now
+        }
         draft.log(.unit, "\(unit.displayName) eingetroffen", subject: .unit(unitID))
     }
 }

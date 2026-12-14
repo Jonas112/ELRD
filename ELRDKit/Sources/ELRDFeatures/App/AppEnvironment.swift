@@ -93,6 +93,8 @@ public final class AppEnvironment {
     let notifier: OpenItemNotifier
     /// Reaktionszeit auf offene Punkte, nur auf diesem Gerät (Schritt 166).
     let responseRecorder: OpenItemResponseRecorder
+    /// „Was ist neu?“: letzter Blick je Einsatz, nur auf diesem Gerät (Schritt 167).
+    let whatsNew: WhatsNewTracker
     /// Live Activity des geöffneten Einsatzes (Schritt 90).
     let liveActivity: LiveActivityController
     /// Einsätze aus Alamos FE2 über das ELRD-Backend (Schritt 140).
@@ -126,6 +128,7 @@ public final class AppEnvironment {
         self.demoScreen = demoScreen
         notifier = OpenItemNotifier(enabled: !isDemo)
         responseRecorder = OpenItemResponseRecorder(repository: repository)
+        whatsNew = WhatsNewTracker(repository: repository)
         liveActivity = LiveActivityController(enabled: !isDemo)
         let alamosKeys: any SecureStore
         if isDemo { alamosKeys = InMemorySecureStore() } else { alamosKeys = KeychainStore() }

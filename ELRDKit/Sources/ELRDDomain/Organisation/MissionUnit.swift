@@ -26,6 +26,8 @@ public struct MissionUnit: VersionedEntity, MissionScoped {
     /// Erwartetes Eintreffen (Schritt 92), v. a. für angeforderte Kräfte;
     /// „eingetroffen“ löscht den Wert.
     public var expectedArrival: Date?
+    /// Zeitpunkt von „eingetroffen“ (Schritt 167, für „Was ist neu?“); ältere Daten: `nil`.
+    public var arrivedAt: Date? = nil
 
     /// Legt eine reale Einheit an (aus Stammdaten oder temporär).
     public init(

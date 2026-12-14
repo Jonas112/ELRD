@@ -50,6 +50,8 @@ struct SituationOverview: View {
             ScrollView {
                 VStack(spacing: Spacing.l) {
                     keyFigures(dashboard, items: items, now: context.date)
+                    // Schritt 167 (I-247): Änderungen seit dem letzten Blick.
+                    WhatsNewCard(store: store, now: context.date, onTarget: handle)
                     toolBar
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: Spacing.xl) {

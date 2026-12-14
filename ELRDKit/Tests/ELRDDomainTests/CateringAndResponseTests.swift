@@ -78,16 +78,19 @@ struct CateringAndResponseTests {
         var log = OpenItemResponseLog()
         let a = OpenItemResponseLog.Current(key: "sk1-A", kindKey: "criticalWithoutTransport", since: minutes(2))
         let b = OpenItemResponseLog.Current(key: "report", kindKey: "situationReportDue", since: nil)
-        #expect(log.update(current: [a, b], acknowledged: [], now: minutes(5)))
+        let opened = log.update(current: [a, b], acknowledged: [], now: minutes(5))
+        #expect(opened)
         #expect(log.observations.map(\.since) == [minutes(2), minutes(5)], "bekannte Fälligkeit zählt, sonst „jetzt“")
-        #expect(!log.update(current: [a, b], acknowledged: [], now: minutes(6)), "unverändert")
+        let unchanged = log.update(current: [a, b], acknowledged: [], now: minutes(6))
+        #expect(!unchanged, "unverändert")
         // a erledigt, b abgehakt.
-        #expect(log.update(current: [], acknowledged: ["report"], now: minutes(11)))
+        let closed = log.update(current: [], acknowledged: ["report"], now: minutes(11))
+        #expect(closed)
         #expect(log.observations[0].resolvedAt == minutes(11))
         #expect(!log.observations[0].acknowledged)
         #expect(log.observations[1].acknowledged)
         // Taucht derselbe Punkt wieder auf, beginnt eine neue Beobachtung.
-        log.update(current: [a], acknowledged: [], now: minutes(20))
+        _ = log.update(current: [a], acknowledged: [], now: minutes(20))
         #expect(log.observations.count == 3)
         #expect(log.observations[2].since == minutes(11), "frühestens ab der letzten Erledigung, nicht ab der alten Fälligkeit")
     }

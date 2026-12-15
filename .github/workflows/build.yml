@@ -232,6 +232,28 @@ jobs:
           else
             echo "::warning title=Bildschirmfotos::Kein iPhone-Simulator gefunden"
           fi
+          # Kleinstes iPhone („[geraete: klein]“, nur auf Wunsch): SE, sonst „e“-Modell, sonst mini.
+          SMALL_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ios = [d for runtime, lst in devices.items() if "iOS" in runtime for d in lst if d["name"].startswith("iPhone")]
+          rank = lambda d: 0 if "SE" in d["name"] else 1 if d["name"].split()[-1].endswith("e") else 2 if "mini" in d["name"] else 9
+          pick = min(ios, key=rank, default=None)
+          print(pick["udid"] + " " + pick["name"] if pick and rank(pick) < 9 else "")
+          ')
+          if [ -n "$DEVICES" ] && want klein; then
+            if [ -n "$SMALL_ID" ]; then
+              SMALL_UDID=${SMALL_ID%% *}
+              echo "::notice title=Bildschirmfotos::Kleines iPhone: ${SMALL_ID#* }"
+              xcrun simctl boot "$SMALL_UDID" || true
+              xcrun simctl bootstatus "$SMALL_UDID" -b
+              xcrun simctl install "$SMALL_UDID" "$APP"
+              shoot "$SMALL_UDID" "small-" "light" "${ONLY:-missions missionDetails}"
+              xcrun simctl shutdown "$SMALL_UDID" || true
+            else
+              echo "::warning title=Bildschirmfotos::Kein kleines iPhone-Simulator gefunden"
+            fi
+          fi
           # iPad mini (hochkant): Leiste unten
           MINI_ID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys

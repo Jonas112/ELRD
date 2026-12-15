@@ -227,11 +227,11 @@ enum MapPosterRenderer {
         line.draw(at: CGPoint(x: content.minX + pageWidth + points(3), y: top + 3), withAttributes: detail)
 
         // Lageskizze: welche Seite das ist.
-        let n = layout.grid.rawValue
+        let columns = layout.grid.columns, rows = layout.grid.rows
         let cell = points(2.6)
-        let origin = CGPoint(x: content.maxX - CGFloat(n) * cell, y: top)
-        for row in 0..<n {
-            for column in 0..<n {
+        let origin = CGPoint(x: content.maxX - CGFloat(columns) * cell, y: top)
+        for row in 0..<rows {
+            for column in 0..<columns {
                 let rect = CGRect(x: origin.x + CGFloat(column) * cell, y: origin.y + CGFloat(row) * cell, width: cell, height: cell)
                 (row == tile.row && column == tile.column ? UIColor.black : UIColor.white).setFill()
                 UIRectFill(rect)

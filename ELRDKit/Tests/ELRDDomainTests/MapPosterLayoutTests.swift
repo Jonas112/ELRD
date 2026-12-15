@@ -33,6 +33,20 @@ struct MapPosterLayoutTests {
         #expect(tiles[2].hasGlueBottom && !tiles[2].hasGlueRight)
     }
 
+    /// Schritt 169: Spalten und Zeilen frei, je 1 bis 5.
+    @Test func freeGridWithColumnsAndRows() {
+        let layout = MapPosterLayout(paper: .a4, orientation: .landscape, grid: .init(columns: 4, rows: 2))
+        #expect(layout.pageCount == 8)
+        #expect(layout.posterWidth == 3 * 265 + 277)
+        #expect(layout.posterHeight == 174 + 162)
+        #expect(layout.tiles.map(\.label) == ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4"])
+        #expect(layout.tiles[3].hasGlueBottom && !layout.tiles[3].hasGlueRight)
+        #expect(layout.summary.hasPrefix("4 × 2 Seiten A4 quer"))
+        #expect(MapPosterLayout(grid: .init(columns: 1, rows: 1)).summary.hasPrefix("1 Seite A4"))
+        #expect(MapPosterLayout.Grid(columns: 9, rows: 0) == MapPosterLayout.Grid(columns: 5, rows: 1), "auf 1–5 begrenzt")
+        #expect(MapPosterLayout(grid: .init(columns: 5, rows: 5)).tiles.last?.label == "E5")
+    }
+
     @Test func coveringKeepsVisibleAreaAndMatchesAspect() {
         let layout = MapPosterLayout(paper: .a4, orientation: .landscape, grid: .two)
         let wide = layout.covering(width: 1000, height: 100)

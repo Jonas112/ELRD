@@ -28,12 +28,26 @@ public struct MapPosterLayout: Hashable, Sendable {
         public var title: String { self == .landscape ? "quer" : "hoch" }
     }
 
-    /// Seiten je Zeile und Spalte.
-    public enum Grid: Int, CaseIterable, Hashable, Sendable, Identifiable {
-        case two = 2, three = 3
+    /// Seiten nebeneinander (Spalten) und untereinander (Zeilen), je 1 bis 5.
+    public struct Grid: Hashable, Sendable, Identifiable {
+        public let columns: Int
+        public let rows: Int
 
-        public var id: Int { rawValue }
-        public var title: String { "\(rawValue) × \(rawValue)" }
+        /// Größte Zahl je Richtung (25 Seiten, Zeilen A–E).
+        public static let maximum = 5
+
+        public init(columns: Int, rows: Int) {
+            self.columns = min(max(columns, 1), Self.maximum)
+            self.rows = min(max(rows, 1), Self.maximum)
+        }
+
+        public static let two = Grid(columns: 2, rows: 2)
+        public static let three = Grid(columns: 3, rows: 3)
+
+        public var id: String { "\(columns)x\(rows)" }
+        /// „3 × 2“ = 3 Seiten breit, 2 hoch.
+        public var title: String { "\(columns) × \(rows)" }
+        public var pageCount: Int { columns * rows }
     }
 
     /// Ausschnitt einer Seite im Gesamtbild (mm, Ursprung oben links).
@@ -87,17 +101,17 @@ public struct MapPosterLayout: Hashable, Sendable {
     public var contentHeight: Double { pageHeight - Self.marginTop - Self.marginBottom }
 
     /// Gesamtgröße des zusammengeklebten Plans.
-    public var posterWidth: Double { Double(grid.rawValue - 1) * (contentWidth - Self.glue) + contentWidth }
-    public var posterHeight: Double { Double(grid.rawValue - 1) * (contentHeight - Self.glue) + contentHeight }
+    public var posterWidth: Double { Double(grid.columns - 1) * (contentWidth - Self.glue) + contentWidth }
+    public var posterHeight: Double { Double(grid.rows - 1) * (contentHeight - Self.glue) + contentHeight }
     public var aspectRatio: Double { posterWidth / posterHeight }
 
-    public var pageCount: Int { grid.rawValue * grid.rawValue }
+    public var pageCount: Int { grid.pageCount }
 
     /// Seiten zeilenweise von oben links.
     public var tiles: [Tile] {
-        let n = grid.rawValue
-        return (0..<n).flatMap { row in
-            (0..<n).map { column in
+        let columns = grid.columns, rows = grid.rows
+        return (0..<rows).flatMap { row in
+            (0..<columns).map { column in
                 Tile(
                     row: row,
                     column: column,
@@ -105,8 +119,8 @@ public struct MapPosterLayout: Hashable, Sendable {
                     y: Double(row) * (contentHeight - Self.glue),
                     width: contentWidth,
                     height: contentHeight,
-                    hasGlueRight: column < n - 1,
-                    hasGlueBottom: row < n - 1
+                    hasGlueRight: column < columns - 1,
+                    hasGlueBottom: row < rows - 1
                 )
             }
         }
@@ -122,7 +136,8 @@ public struct MapPosterLayout: Hashable, Sendable {
     public var summary: String {
         let width = Int((posterWidth / 10).rounded())
         let height = Int((posterHeight / 10).rounded())
-        return "\(grid.title) Seiten \(paper.title) \(orientation.title) · ca. \(width) × \(height) cm"
+        let pages = grid.pageCount == 1 ? "1 Seite" : "\(grid.title) Seiten"
+        return "\(pages) \(paper.title) \(orientation.title) · ca. \(width) × \(height) cm"
     }
 
     // MARK: Ausschnitt und Maßstab

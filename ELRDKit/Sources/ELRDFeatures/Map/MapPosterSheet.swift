@@ -12,6 +12,7 @@ struct MapPosterSheet: View {
     let overlays: [SituationSnapshotRenderer.Overlay]
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @AppStorage("mapPoster.paper") private var paper: MapPosterLayout.Paper = .a4
     @AppStorage("mapPoster.orientation") private var orientation: MapPosterLayout.Orientation = .landscape
     @AppStorage("mapPoster.columns") private var columns = 2
@@ -28,13 +29,34 @@ struct MapPosterSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                options
-                    .padding(Spacing.l)
+            Group {
+                if horizontalSizeClass == .compact && pdf == nil {
+                    // iPhone ohne PDF: Einstellungen und „PDF erstellen“ in einer Spalte zum Scrollen.
+                    ScrollView {
+                        VStack(spacing: 0) {
+                            options.padding(Spacing.l)
+                            Divider()
+                            result.frame(minHeight: 320)
+                        }
+                    }
                     .background(Surface.canvas)
-                Divider()
-                result
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    VStack(spacing: 0) {
+                        if horizontalSizeClass == .compact {
+                            // iPhone mit PDF: Einstellungen scrollbar, die Vorschau behält Platz.
+                            ScrollView { options.padding(Spacing.l) }
+                                .frame(maxHeight: 300)
+                                .background(Surface.canvas)
+                        } else {
+                            options
+                                .padding(Spacing.l)
+                                .background(Surface.canvas)
+                        }
+                        Divider()
+                        result
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
             }
             .navigationTitle("Großausdruck")
             .navigationBarTitleDisplayMode(.inline)
@@ -81,9 +103,11 @@ struct MapPosterSheet: View {
             let denominator = layout.scaleDenominator(metersAcross: area.metersAcross)
             Label("\(layout.summary) · Maßstab ca. \(MapPosterLayout.scaleText(denominator))", systemImage: "ruler")
                 .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
             Text("Ausschnitt wie auf dem Bildschirm, passend zum Format erweitert. Kartengrundlage im Ausdruck: Apple Karten. Jede Seite trägt ihre Kennung (A1 oben links), eine Klebefläche zum Nachbarn, Maßstab und Nordpfeil. Für den richtigen Maßstab in Originalgröße drucken, nicht „An Seite anpassen“.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if let errorMessage {
                 Label(errorMessage, systemImage: "exclamationmark.triangle.fill")
                     .font(.subheadline.weight(.semibold))

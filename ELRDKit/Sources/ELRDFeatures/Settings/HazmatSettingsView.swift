@@ -66,7 +66,7 @@ struct HazmatSettingsView: View {
             } header: {
                 Text("Stoffliste")
             } footer: {
-                Text("Die Kernliste enthält häufige Stoffe im Straßenverkehr. Eine eigene Liste ergänzt sie; gleiche UN-Nummern ersetzen den Eintrag der Kernliste. Format je Zeile: UN;Name;Gefahrnummer;Klasse;Hinweis (Kopfzeile erlaubt, mehrere Gefahrnummern mit „/“ trennen). Die eigene Liste bleibt auf diesem Gerät.")
+                Text("Die Kernliste enthält häufige Stoffe im Straßenverkehr. Eine eigene Liste ergänzt sie; gleiche UN-Nummern ersetzen den Eintrag der Kernliste. Mit Kopfzeile werden die Spalten am Namen erkannt: UN, Name, Gefahrnummer, Klasse, Nebengefahr, Gefahrzettel, Verpackungsgruppe, Hinweis für Einsatzkräfte. Ohne Kopfzeile: UN;Name;Gefahrnummer;Klasse;Hinweis. Mehrere Gefahrnummern mit „/“ trennen. Die eigene Liste bleibt auf diesem Gerät.")
             }
         }
         .navigationTitle("Gefahrgut")
@@ -98,6 +98,10 @@ struct HazmatSettingsView: View {
             if !result.skippedLines.isEmpty {
                 let lines = result.skippedLines.prefix(5).map(String.init).joined(separator: ", ")
                 message += " Nicht lesbar: Zeile \(lines)\(result.skippedLines.count > 5 ? " …" : "")."
+            }
+            if !result.unreadableHazardNumberLines.isEmpty {
+                let lines = result.unreadableHazardNumberLines.prefix(5).map(String.init).joined(separator: ", ")
+                message += " Ungültige Gefahrnummer (Stoff trotzdem übernommen): Zeile \(lines)\(result.unreadableHazardNumberLines.count > 5 ? " …" : "")."
             }
             importMessage = message
         } catch {

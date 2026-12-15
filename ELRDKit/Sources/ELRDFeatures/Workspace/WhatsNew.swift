@@ -156,41 +156,80 @@ struct WhatsNewCard: View {
         }
     }
 
+    /// iPhone: Knöpfe neben die Überschrift, Kurzfassung darunter in voller Breite.
     private func header(_ changes: MissionChanges) -> some View {
-        HStack(alignment: .center, spacing: Spacing.m) {
-            VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(spacing: Spacing.s) {
-                    Text("Was ist neu?").font(.title2.weight(.bold))
-                    if changes.alertCount > 0 {
-                        Label("\(changes.alertCount) wichtig", systemImage: "exclamationmark.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(StatusText.critical)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: Spacing.m) {
+                VStack(alignment: .leading, spacing: Spacing.xxs) {
+                    HStack(spacing: Spacing.s) {
+                        titleText
+                        alertLabel(changes)
                     }
+                    summaryText(changes)
                 }
-                Text("\(changes.summary) – \(WhatsNewNavigation.sinceText(changes.since, state: store.state))")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 360, alignment: .leading)
+                Spacer(minLength: Spacing.s)
+                referenceMenu
+                seenButton(changes)
             }
-            Spacer(minLength: Spacing.s)
-            referenceMenu
-            if reference == .lastSeen && !changes.isEmpty {
-                Button {
-                    markSeen()
-                    visitReference = now
-                    Haptics.success()
-                } label: {
-                    Label("Gesehen", systemImage: "checkmark")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(minHeight: TouchTarget.minimum)
+            VStack(alignment: .leading, spacing: Spacing.xs) {
+                HStack(spacing: Spacing.s) {
+                    titleText
+                    Spacer(minLength: Spacing.xs)
+                    referenceMenu
+                    seenButton(changes)
                 }
-                .buttonStyle(.bordered)
-                .hoverEffect(.highlight)
-                .accessibilityHint("Merkt sich jetzt als letzten Blick.")
+                alertLabel(changes)
+                summaryText(changes)
             }
         }
         .padding(.horizontal, Spacing.xl)
         .padding(.vertical, changes.isEmpty ? Spacing.m : Spacing.l)
+    }
+
+    private var titleText: some View {
+        Text("Was ist neu?")
+            .font(.title2.weight(.bold))
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    @ViewBuilder
+    private func alertLabel(_ changes: MissionChanges) -> some View {
+        if changes.alertCount > 0 {
+            Label("\(changes.alertCount) wichtig", systemImage: "exclamationmark.circle.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(StatusText.critical)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
+    private func summaryText(_ changes: MissionChanges) -> some View {
+        Text("\(changes.summary) – \(WhatsNewNavigation.sinceText(changes.since, state: store.state))")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private func seenButton(_ changes: MissionChanges) -> some View {
+        if reference == .lastSeen && !changes.isEmpty {
+            Button {
+                markSeen()
+                visitReference = now
+                Haptics.success()
+            } label: {
+                Label("Gesehen", systemImage: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(minHeight: TouchTarget.minimum)
+            }
+            .buttonStyle(.bordered)
+            .hoverEffect(.highlight)
+            .accessibilityHint("Merkt sich jetzt als letzten Blick.")
+        }
     }
 
     private var referenceMenu: some View {

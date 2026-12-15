@@ -71,13 +71,13 @@ struct MissionDetailsView: View {
                 if !store.state.trash.isEmpty { trashSection(store.state.trash, canRestore: !mission.isClosed) }
                 Section {
                     Button { showsNearby = true } label: {
-                        Label("Mit iPad in der Nähe abgleichen", systemImage: "arrow.triangle.2.circlepath")
+                        Label("Mit Gerät in der Nähe abgleichen", systemImage: "arrow.triangle.2.circlepath")
                             .frame(minHeight: TouchTarget.minimum)
                     }
                 } header: {
                     Text("Abgleich vor Ort")
                 } footer: {
-                    Text("Ohne Internet und ohne Server: beide iPads tauschen alle Daten dieses Einsatzes aus.")
+                    Text("Ohne Internet und ohne Server: beide Geräte tauschen alle Daten dieses Einsatzes aus.")
                 }
             }
             .environment(\.defaultMinListRowHeight, TouchTarget.comfortable)

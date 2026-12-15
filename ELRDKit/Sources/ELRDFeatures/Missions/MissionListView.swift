@@ -91,7 +91,7 @@ struct MissionListView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Einsatz aus Datei öffnen …", systemImage: "doc") { showsImporter = true }
-                        Button("Einsatz von iPad in der Nähe übernehmen …", systemImage: "arrow.triangle.2.circlepath") { showsNearby = true }
+                        Button("Einsatz von Gerät in der Nähe übernehmen …", systemImage: "arrow.triangle.2.circlepath") { showsNearby = true }
                         if cloud != nil {
                             Button("Geteiltem Einsatz beitreten (iCloud-Link) …", systemImage: "person.2.badge.plus") { showsJoin = true }
                         }
@@ -208,7 +208,7 @@ struct MissionListView: View {
         ) { summary in
             Button("Endgültig löschen", role: .destructive) { purge(summary) }
         } message: { _ in
-            Text("Alle Daten, Fotos und Sprachnotizen dieses Einsatzes werden von diesem iPad entfernt. Das lässt sich nicht rückgängig machen.")
+            Text("Alle Daten, Fotos und Sprachnotizen dieses Einsatzes werden von diesem Gerät entfernt. Das lässt sich nicht rückgängig machen.")
         }
     }
 
@@ -267,7 +267,7 @@ struct MissionListView: View {
             let title = model.missions.first { $0.id == result.missionID }.map { "\($0.displayNumber) „\($0.title)“" } ?? "Der Einsatz"
             var text = result.imported.newEvents == 0
                 ? "\(title) war schon auf dem neuesten Stand."
-                : "\(title) ist jetzt auf diesem iPad."
+                : "\(title) ist jetzt auf diesem Gerät."
             if result.filesRejected > 0 { text += " \(result.filesRejected) Datei(en) waren beschädigt und fehlen." }
             importNotice = text
         } catch {
@@ -693,6 +693,8 @@ struct NewMissionButton: View {
             ViewThatFits(in: .horizontal) {
                 content(circle: 92, titleSize: 34, spacing: Spacing.xl, padding: Spacing.xxl, minHeight: 200)
                 content(circle: 64, titleSize: 30, spacing: Spacing.l, padding: Spacing.xl, minHeight: 150)
+                // Kleinste iPhones (SE, 375 pt): kleiner Kreis, schmalerer Rand.
+                content(circle: 48, titleSize: 26, spacing: Spacing.m, padding: Spacing.l, minHeight: 130)
             }
             .foregroundStyle(.white)
             .frame(maxWidth: .infinity)

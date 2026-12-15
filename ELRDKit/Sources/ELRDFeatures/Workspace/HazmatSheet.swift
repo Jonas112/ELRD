@@ -45,7 +45,7 @@ final class HazmatLibrary {
         }
         let result = HazmatCatalog.parseCSV(text)
         guard !result.substances.isEmpty else {
-            throw CommandError.invalid("In der Datei wurde kein Stoff erkannt. Format: UN;Name;Gefahrnummer;Klasse;Hinweis")
+            throw CommandError.invalid("In der Datei wurde kein Stoff erkannt. Erwartet: Kopfzeile mit UN und Name, oder UN;Name;Gefahrnummer;Klasse;Hinweis")
         }
         let now = Date()
         try repository?.saveDocument(Stored(substances: result.substances, importedAt: now), key: Self.key, at: now)
@@ -189,16 +189,52 @@ struct HazmatSheet: View {
                 }
             }
             if let substance = assessment.substance {
+                // Schritt 170: alle Angaben der Stoffliste.
+                if let note = substance.note {
+                    Label {
+                        VStack(alignment: .leading, spacing: Spacing.xxs) {
+                            Text("Hinweis für Einsatzkräfte").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                            Text(note).font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(StatusText.warning)
+                    }
+                    .padding(.vertical, Spacing.xxs)
+                }
                 if !substance.adrClass.isEmpty {
-                    LabeledContent("Klasse", value: substance.adrClass)
+                    detailRow("Klasse", HazmatAssessment.classText(substance.adrClass))
+                }
+                if let subsidiary = substance.subsidiaryHazard {
+                    detailRow("Nebengefahr", HazmatClass.split(subsidiary).map(HazmatAssessment.classText).joined(separator: ", "))
+                }
+                if let labels = substance.labels, !labels.isEmpty {
+                    LabeledContent("Gefahrzettel") {
+                        HStack(spacing: Spacing.xs) {
+                            ForEach(labels, id: \.self) { label in
+                                Text(label)
+                                    .font(.subheadline.weight(.bold).monospacedDigit())
+                                    .padding(.horizontal, Spacing.s)
+                                    .padding(.vertical, Spacing.xxs)
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: Radius.chip, style: .continuous)
+                                            .strokeBorder(Color.primary, lineWidth: 1.5)
+                                    }
+                                    .accessibilityLabel("Gefahrzettel \(label), \(HazmatClass.title(label) ?? "")")
+                            }
+                        }
+                    }
+                    .frame(minHeight: TouchTarget.minimum)
+                }
+                if let group = substance.packingGroup {
+                    detailRow("Verpackungsgruppe", HazmatClass.packingGroupText(group))
+                }
+                if let unreadable = substance.unreadableHazardNumber {
+                    detailRow("Gefahrnummer laut Liste", "„\(unreadable)“ – keine gültige Nummer, Tafel prüfen")
                 }
                 if let entered = HazardNumber(hazardText), !substance.hazardNumbers.isEmpty,
                    !substance.hazardNumbers.contains(entered.description) {
                     Label("Laut Liste üblich: \(substance.hazardNumbers.joined(separator: " oder ")) – Tafel prüfen.", systemImage: "exclamationmark.triangle")
                         .foregroundStyle(StatusText.warning)
-                }
-                if let note = substance.note {
-                    Text(note).foregroundStyle(.secondary)
                 }
             } else if let un = assessment.unNumber, !HazmatSubstance.isExplosive(un: un) {
                 Text("Nicht in der Stoffliste. Name über die Feuerwehr bzw. das Beförderungspapier klären.")
@@ -215,6 +251,18 @@ struct HazmatSheet: View {
         } header: {
             Text("Stoff")
         }
+    }
+
+    /// Zeile „Titel … Wert“, bricht auf schmalen Bildschirmen um.
+    private func detailRow(_ title: String, _ value: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            LabeledContent(title) { Text(value).multilineTextAlignment(.trailing) }
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                Text(title).font(.subheadline).foregroundStyle(.secondary)
+                Text(value)
+            }
+        }
+        .frame(minHeight: TouchTarget.minimum)
     }
 
     private func distanceSection(_ assessment: HazmatAssessment) -> some View {
@@ -327,8 +375,13 @@ struct HazmatSearchView: View {
                         .frame(width: 56, alignment: .leading)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(substance.name).foregroundStyle(Color.primary)
-                        if !substance.hazardNumbers.isEmpty {
-                            Text("Gefahrnummer \(substance.hazardNumbers.joined(separator: " oder ")) · Klasse \(substance.adrClass)")
+                        let facts = [
+                            substance.hazardNumbers.isEmpty ? nil : "Gefahrnummer \(substance.hazardNumbers.joined(separator: " oder "))",
+                            substance.adrClass.isEmpty ? nil : "Klasse \(substance.adrClass)",
+                            substance.packingGroup.map { "VG \($0)" },
+                        ].compactMap { $0 }
+                        if !facts.isEmpty {
+                            Text(facts.joined(separator: " · "))
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                     }

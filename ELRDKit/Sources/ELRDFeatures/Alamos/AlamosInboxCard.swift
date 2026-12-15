@@ -46,28 +46,52 @@ struct AlamosInboxCard: View {
         }
     }
 
+    /// iPhone: Stand unter die Überschrift, damit nichts umbricht.
     private func header(count: Int) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: Spacing.s) {
+                title(count: count)
+                Spacer(minLength: Spacing.s)
+                statusText
+                refreshButton
+            }
+            VStack(alignment: .leading, spacing: Spacing.xxs) {
+                HStack(alignment: .center, spacing: Spacing.s) {
+                    title(count: count)
+                    Spacer(minLength: Spacing.s)
+                    refreshButton
+                }
+                statusText
+            }
+        }
+    }
+
+    private func title(count: Int) -> some View {
+        HStack(spacing: Spacing.s) {
             Label("Alamos FE2", systemImage: "antenna.radiowaves.left.and.right")
                 .font(.headline)
+                .lineLimit(1)
+                .fixedSize()
             if count > 0 {
                 StatusChip("\(count) offen", color: StatusText.critical)
+                    .fixedSize()
             }
-            Spacer(minLength: Spacing.s)
-            statusText
-            Button {
-                Task { await inbox.refresh() }
-            } label: {
-                if inbox.isRefreshing {
-                    ProgressView().frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
-                } else {
-                    Image(systemName: "arrow.clockwise")
-                        .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
-                }
-            }
-            .disabled(inbox.isDemo)
-            .accessibilityLabel("Jetzt abfragen")
         }
+    }
+
+    private var refreshButton: some View {
+        Button {
+            Task { await inbox.refresh() }
+        } label: {
+            if inbox.isRefreshing {
+                ProgressView().frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+            } else {
+                Image(systemName: "arrow.clockwise")
+                    .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+            }
+        }
+        .disabled(inbox.isDemo)
+        .accessibilityLabel("Jetzt abfragen")
     }
 
     @ViewBuilder
@@ -81,6 +105,8 @@ struct AlamosInboxCard: View {
             Text("Stand \(last.formatted(date: .omitted, time: .shortened))")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
         }
     }
 }
@@ -101,13 +127,22 @@ struct AlamosAlarmRow: View {
                 .frame(minWidth: 64, minHeight: 36)
                 .background(alarm.isClosed ? Color.gray : ActionFill.critical, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
             VStack(alignment: .leading, spacing: Spacing.xxs) {
-                HStack(spacing: Spacing.s) {
-                    Text(data.title)
-                        .font(.body.weight(.semibold))
-                        .lineLimit(2)
-                    if isNew { StatusChip("Neu", color: StatusText.critical) }
-                    if alarm.isTest { StatusChip("Test", color: StatusText.test) }
-                    if alarm.isClosed { StatusChip("geschlossen", color: .gray) }
+                // iPhone: Marken unter den Titel, damit der Titel nicht zerhackt wird.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Spacing.s) {
+                        Text(data.title)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(1)
+                            .fixedSize()
+                        chips
+                    }
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(data.title)
+                            .font(.body.weight(.semibold))
+                            .lineLimit(3)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if hasChips { HStack(spacing: Spacing.s) { chips } }
+                    }
                 }
                 if let address = data.location?.addressLine, !address.isEmpty {
                     Text(address)
@@ -120,13 +155,16 @@ struct AlamosAlarmRow: View {
                     if !data.callsigns.isEmpty { Label("\(data.callsigns.count)", systemImage: "car.2") }
                     if !data.patients.isEmpty { Label("\(data.patients.count)", systemImage: "person.2") }
                     if alarm.revision > 1 { Text("Stand \(alarm.revision)") }
-                    if let imported {
-                        Label("übernommen: \(imported.displayNumber)", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(StatusText.success)
-                    }
                 }
+                .lineLimit(1)
+                .fixedSize()
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                if let imported {
+                    Label("übernommen: \(imported.displayNumber)", systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(StatusText.success)
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -140,5 +178,14 @@ struct AlamosAlarmRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("Einzelheiten und Übernahme")
+    }
+
+    private var hasChips: Bool { isNew || alarm.isTest || alarm.isClosed }
+
+    @ViewBuilder
+    private var chips: some View {
+        if isNew { StatusChip("Neu", color: StatusText.critical).fixedSize() }
+        if alarm.isTest { StatusChip("Test", color: StatusText.test).fixedSize() }
+        if alarm.isClosed { StatusChip("geschlossen", color: .gray).fixedSize() }
     }
 }

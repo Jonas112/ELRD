@@ -81,7 +81,7 @@ struct HazmatTests {
         let sodium = HazmatAssessment(unNumber: 1428, hazardNumber: HazardNumber("X423"), catalog: core, settings: HazmatSettings())
         #expect(sodium.journalText.hasPrefix("Gefahrgut: UN 1428 – Natrium\nGefahrnummer X423: reagiert gefährlich mit Wasser; "))
         #expect(sodium.journalText.contains("Gefahrenbereich 50 m, Absperrbereich 100 m"))
-        #expect(sodium.advice.contains { $0.hasPrefix("„X“") })
+        #expect(sodium.advice.contains { $0.hasPrefix("Reagiert gefährlich mit Wasser") })
         #expect(sodium.hazardLine == "Gefahrgut UN 1428 – Natrium (Gefahrnummer X423)")
     }
 

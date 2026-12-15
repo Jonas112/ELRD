@@ -454,8 +454,8 @@ Status: ⬜ offen · 🔨 in Arbeit · 🧪 wartet auf Build in Xcode · ✅ fer
 
 | Nr. | Schritt | Status |
 |---|---|---|
-| 169 | Großausdruck: Seiten frei wählbar (1–5 nebeneinander × 1–5 untereinander) über ein großes Raster; iPhone-Durchsicht Einsatzliste (FE2-Kasten, „Neuer Einsatz“ auf SE, Texte „Gerät“ statt „iPad“), „Was ist neu?“ und Großausdruck auf dem iPhone | 🔨 |
-| 170 | Gefahrgut-Stoffliste mit allen Spalten der CSV (Nebengefahr, Gefahrzettel, Verpackungsgruppe, Hinweis für Einsatzkräfte), Spalten an der Kopfzeile erkannt, Felder in Anführungszeichen | 🔨 |
+| 169 | Großausdruck: Seiten frei wählbar (1–5 nebeneinander × 1–5 untereinander) über ein großes Raster; iPhone-Durchsicht Einsatzliste (FE2-Kasten, „Neuer Einsatz“ auf SE, Texte „Gerät“ statt „iPad“), „Was ist neu?“ und Großausdruck auf dem iPhone |✅ |
+| 170 | Gefahrgut-Stoffliste mit allen Spalten der CSV (Nebengefahr, Gefahrzettel, Verpackungsgruppe, Hinweis für Einsatzkräfte), Spalten an der Kopfzeile erkannt, Felder in Anführungszeichen |✅ |
 
 ## Offene Fragen an Jonas
 0. ~~Nachforderungs-Rechner (68)~~ geklärt (E87, E92).

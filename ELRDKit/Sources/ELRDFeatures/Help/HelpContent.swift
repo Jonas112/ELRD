@@ -144,6 +144,8 @@ struct HelpScene: Sendable {
 enum HelpSceneColor: Equatable, Sendable {
     case rail, card, elevated, canvas, line, accent, accentSoft, map, water, road, warning, critical, success
     case triage(Sichtungskategorie)
+    /// Schrift auf SK-Farbe (lesbar auch auf Gelb).
+    case onTriage(Sichtungskategorie)
 
     var color: Color {
         switch self {
@@ -161,6 +163,7 @@ enum HelpSceneColor: Equatable, Sendable {
         case .critical: ActionFill.critical
         case .success: StatusText.success
         case .triage(let category): Color.triage(category)
+        case .onTriage(let category): Color.onTriage(category)
         }
     }
 }
@@ -217,7 +220,7 @@ enum HelpLibrary {
         for (index, category) in counters.enumerated() {
             let x = 0.53 + CGFloat(index) * 0.065
             elements.append(.box(CGRect(x, 0.03, 0.055, 0.1), .triage(category)))
-            elements.append(.label(category.shortName, center: CGPoint(x: x + 0.0275, y: 0.06), size: 0.014, .card))
+            elements.append(.label(category.shortName, center: CGPoint(x: x + 0.0275, y: 0.06), size: 0.014, .onTriage(category)))
         }
         elements += [
             .box(CGRect(0.8, 0.03, 0.105, 0.1), .accent),
@@ -524,7 +527,7 @@ enum HelpLibrary {
         for (index, category) in categories.enumerated() {
             let rect = CGRect(0.13 + CGFloat(index) * 0.18, 0.21, 0.17, 0.1)
             elements.append(.box(rect, .triage(category), radius: 0.015))
-            elements.append(.label(category.shortName, center: CGPoint(x: rect.midX, y: rect.midY), size: 0.022, .card))
+            elements.append(.label(category.shortName, center: CGPoint(x: rect.midX, y: rect.midY), size: 0.022, .onTriage(category)))
         }
         return elements
     }()
@@ -555,7 +558,7 @@ enum HelpLibrary {
         scene: HelpScene(elements: workspaceFrame(selected: .patients) + [
             // Kopf
             .box(CGRect(0.115, 0.19, 0.09, 0.08), .triage(.sk1), radius: 0.012),
-            .label("A-12", center: CGPoint(x: 0.16, y: 0.23), size: 0.02, .card),
+            .label("A-12", center: CGPoint(x: 0.16, y: 0.23), size: 0.02, .onTriage(.sk1)),
             .lines(CGRect(0.22, 0.195, 0.3, 0.07), count: 2),
             .symbol("chevron.up", center: CGPoint(x: 0.84, y: 0.23), size: 0.018, .accent),
             .symbol("chevron.down", center: CGPoint(x: 0.885, y: 0.23), size: 0.018, .accent),

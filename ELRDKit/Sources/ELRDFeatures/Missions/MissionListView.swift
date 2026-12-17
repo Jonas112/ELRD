@@ -89,55 +89,9 @@ struct MissionListView: View {
             .background(Surface.canvas)
             .navigationTitle("Einsätze")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    HelpButton(size: TouchTarget.minimum, color: .accentColor) { showsHelp = true }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Einsatz aus Datei öffnen …", systemImage: "doc") { showsImporter = true }
-                        Button("Einsatz von Gerät in der Nähe übernehmen …", systemImage: "arrow.triangle.2.circlepath") { showsNearby = true }
-                        if cloud != nil {
-                            Button("Geteiltem Einsatz beitreten (iCloud-Link) …", systemImage: "person.2.badge.plus") { showsJoin = true }
-                        }
-                    } label: {
-                        Image(systemName: "square.and.arrow.down")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
-                    }
-                    .accessibilityLabel("Einsatz übernehmen")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Statistik", systemImage: "chart.bar") { showsStatistics = true }
-                        Button("Personensuche (alle Einsätze)", systemImage: "person.text.rectangle") { showsPersonSearch = true }
-                    } label: {
-                        Image(systemName: "chart.bar.doc.horizontal")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
-                    }
-                    .accessibilityLabel("Statistik und Personensuche")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showsSettings = true } label: {
-                        Image(systemName: "gearshape")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
-                    }
-                    .accessibilityLabel("Einstellungen")
-                }
-                // Die Navigationsleiste ist niedriger als 44 pt – ein größerer Kreis würde oben und unten abgeschnitten.
-                ToolbarItem(placement: .topBarTrailing) { AccountAvatarMenu(account: account, size: 34) }
-            }
+            .toolbar { listToolbar }
         }
-        .sheet(isPresented: $showsHelp) {
-            HelpSheet(
-                topic: .missions,
-                topics: [.missions] + HelpTopic.workspaceTopics,
-                onStartTutorial: model.canCreate ? startTutorial : nil
-            )
-            .largeSheet()
-        }
+        .sheet(isPresented: $showsHelp) { helpSheet }
         .sheet(isPresented: $showsSettings) {
             SettingsView(masterData: masterData, isAdmin: isAdmin, initialPage: initialSettingsPage) { showsSettings = false }
                 .largeSheet()
@@ -316,6 +270,56 @@ struct MissionListView: View {
                 runningColumn(running)
             }
         }
+    }
+
+    /// Schritt 171: Kurzhilfe zur Einsatzliste, mit „Lernpfad starten“.
+    private var helpSheet: some View {
+        let start: (() -> Void)? = model.canCreate ? { startTutorial() } : nil
+        return HelpSheet(topic: .missions, topics: [.missions] + HelpTopic.workspaceTopics, onStartTutorial: start)
+            .largeSheet()
+    }
+
+    /// Symbolleiste der Einsatzliste (eigene Eigenschaft, sonst rechnet der Compiler zu lange).
+    @ToolbarContentBuilder
+    private var listToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            HelpButton(size: TouchTarget.minimum, color: .accentColor) { showsHelp = true }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("Einsatz aus Datei öffnen …", systemImage: "doc") { showsImporter = true }
+                Button("Einsatz von Gerät in der Nähe übernehmen …", systemImage: "arrow.triangle.2.circlepath") { showsNearby = true }
+                if cloud != nil {
+                    Button("Geteiltem Einsatz beitreten (iCloud-Link) …", systemImage: "person.2.badge.plus") { showsJoin = true }
+                }
+            } label: {
+                Image(systemName: "square.and.arrow.down")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+            }
+            .accessibilityLabel("Einsatz übernehmen")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Button("Statistik", systemImage: "chart.bar") { showsStatistics = true }
+                Button("Personensuche (alle Einsätze)", systemImage: "person.text.rectangle") { showsPersonSearch = true }
+            } label: {
+                Image(systemName: "chart.bar.doc.horizontal")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+            }
+            .accessibilityLabel("Statistik und Personensuche")
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button { showsSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: TouchTarget.minimum, height: TouchTarget.minimum)
+            }
+            .accessibilityLabel("Einstellungen")
+        }
+        // Die Navigationsleiste ist niedriger als 44 pt – ein größerer Kreis würde oben und unten abgeschnitten.
+        ToolbarItem(placement: .topBarTrailing) { AccountAvatarMenu(account: account, size: 34) }
     }
 
     /// Schritt 139: Lernpfad – geführte Übung für neue Einsatzleiter.

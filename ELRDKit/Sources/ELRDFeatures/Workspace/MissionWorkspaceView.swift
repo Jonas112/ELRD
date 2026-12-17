@@ -313,17 +313,7 @@ public struct MissionWorkspaceView: View {
         .sheet(isPresented: $showsDetails) { MissionDetailsView(store: store, people: people).largeSheet() }
         .sheet(item: $reviewedAlarm) { alamosReview($0) }
         .sheet(isPresented: $showsSituationReport) { SituationReportSheet(store: store).formSheet() }
-        .sheet(isPresented: $showsHelp) {
-            HelpSheet(
-                topic: helpTopic,
-                topics: HelpTopic.workspaceTopics,
-                onGoToSection: isTutorialMission ? { (section: WorkspaceSection) in
-                    path.removeAll()
-                    selection = section
-                } : nil
-            )
-            .largeSheet()
-        }
+        .sheet(isPresented: $showsHelp) { helpSheet }
         .alert(
             pendingRaise.map { "\($0.rawValue) auslösen?" } ?? "",
             isPresented: Binding(get: { pendingRaise != nil }, set: { if !$0 { pendingRaise = nil } }),
@@ -367,6 +357,16 @@ public struct MissionWorkspaceView: View {
     /// Schritt 159: Kacheln der Lageleiste (Einstellung je Gerät).
     private var barItems: [SituationBarItem] {
         (appSettings?.settings ?? AppSettings()).situationBarItems
+    }
+
+    /// Schritt 171: Kurzhilfe; im Lernpfad-Einsatz mit „Hinführen“.
+    private var helpSheet: some View {
+        let goTo: ((WorkspaceSection) -> Void)? = isTutorialMission ? { section in
+            path.removeAll()
+            selection = section
+        } : nil
+        return HelpSheet(topic: helpTopic, topics: HelpTopic.workspaceTopics, onGoToSection: goTo)
+            .largeSheet()
     }
 
     /// Schritt 171: Hilfe zum gerade sichtbaren Bildschirm (offener Patient zuerst).

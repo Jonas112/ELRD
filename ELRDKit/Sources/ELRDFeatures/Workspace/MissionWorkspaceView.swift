@@ -58,6 +58,8 @@ public struct MissionWorkspaceView: View {
     @State private var snapshotInProgress = false
     /// Schritt 157: Hinweis nach einem Bildschirmfoto mit Personendaten.
     @State private var showsScreenshotNotice = false
+    /// Schritt 171: Kurzhilfe zum sichtbaren Bildschirm.
+    @State private var showsHelp = AppLaunchOptions.current.demoScreen?.opensWorkspaceHelp ?? false
 
     public init(
         store: MissionStore,
@@ -311,6 +313,17 @@ public struct MissionWorkspaceView: View {
         .sheet(isPresented: $showsDetails) { MissionDetailsView(store: store, people: people).largeSheet() }
         .sheet(item: $reviewedAlarm) { alamosReview($0) }
         .sheet(isPresented: $showsSituationReport) { SituationReportSheet(store: store).formSheet() }
+        .sheet(isPresented: $showsHelp) {
+            HelpSheet(
+                topic: helpTopic,
+                topics: HelpTopic.workspaceTopics,
+                onGoToSection: isTutorialMission ? { (section: WorkspaceSection) in
+                    path.removeAll()
+                    selection = section
+                } : nil
+            )
+            .largeSheet()
+        }
         .alert(
             pendingRaise.map { "\($0.rawValue) auslösen?" } ?? "",
             isPresented: Binding(get: { pendingRaise != nil }, set: { if !$0 { pendingRaise = nil } }),
@@ -346,13 +359,23 @@ public struct MissionWorkspaceView: View {
             onReport: { showsReport = true },
             onSearch: { showsSearch = true },
             onItem: handleBarItem,
-            onQuickAdd: addPatient
+            onQuickAdd: addPatient,
+            onHelp: { showsHelp = true }
         )
     }
 
     /// Schritt 159: Kacheln der Lageleiste (Einstellung je Gerät).
     private var barItems: [SituationBarItem] {
         (appSettings?.settings ?? AppSettings()).situationBarItems
+    }
+
+    /// Schritt 171: Hilfe zum gerade sichtbaren Bildschirm (offener Patient zuerst).
+    private var helpTopic: HelpTopic {
+        HelpTopic.current(section: selection, patientOpen: !path.isEmpty)
+    }
+
+    private var isTutorialMission: Bool {
+        store.state.mission.isTutorial == true && !store.state.mission.isClosed
     }
 
     /// Nur berechnen, wenn die Kachel „Offen“ gewählt ist.
@@ -805,6 +828,8 @@ struct SituationBar: View {
     let onSearch: () -> Void
     let onItem: (SituationBarItem) -> Void
     let onQuickAdd: (Sichtungskategorie) -> Void
+    /// Schritt 171: „?“ öffnet die Kurzhilfe.
+    var onHelp: (() -> Void)?
 
     static let counterOrder: [Sichtungskategorie] = [.sk1, .sk2, .sk3, .ungesichtet]
 
@@ -818,6 +843,7 @@ struct SituationBar: View {
                     Spacer(minLength: Spacing.m)
                     HStack(spacing: Spacing.s) { counters(compact: false) }
                     addButton
+                    if let onHelp { HelpButton(showsLabel: true, action: onHelp) }
                 }
                 .padding(.horizontal, Spacing.xl)
                 .frame(minHeight: 96)
@@ -825,9 +851,12 @@ struct SituationBar: View {
                 VStack(spacing: Spacing.m) {
                     // iPhone: passt der Titel nicht, werden die Knöpfe auf 44 pt verkleinert,
                     // damit der Titel lesbar bleibt.
+                    // Schritt 171: Wird es ganz eng (iPhone), weicht das Konto-Symbol der Hilfe;
+                    // Abmelden geht dann über die Einsatzliste (E151).
                     ViewThatFits(in: .horizontal) {
                         topRow(buttonSize: TouchTarget.comfortable, spacing: Spacing.m)
                         topRow(buttonSize: TouchTarget.minimum, spacing: Spacing.xs)
+                        topRow(buttonSize: TouchTarget.minimum, spacing: Spacing.xs, showsAccount: false)
                     }
                     // iPhone: schmalere Zähler und „+“ ohne Text, damit alles in eine Zeile passt.
                     ViewThatFits(in: .horizontal) {
@@ -848,11 +877,12 @@ struct SituationBar: View {
         .background(Surface.card)
     }
 
-    private func topRow(buttonSize: CGFloat, spacing: CGFloat) -> some View {
+    private func topRow(buttonSize: CGFloat, spacing: CGFloat, showsAccount: Bool = true) -> some View {
         HStack(spacing: spacing) {
             backButton(size: buttonSize)
             missionTitle
             Spacer(minLength: Spacing.xs)
+            if let onHelp { HelpButton(size: buttonSize, action: onHelp) }
             Button(action: onSearch) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 22, weight: .semibold))
@@ -865,7 +895,7 @@ struct SituationBar: View {
             .accessibilityInputLabels(["Suchen", "Suche"])
             ReportButton(size: buttonSize, action: onReport)
             MessagesBellButton(unread: unreadMessages, size: buttonSize, action: onMessages)
-            if let account { AccountAvatarMenu(account: account, size: buttonSize) }
+            if showsAccount, let account { AccountAvatarMenu(account: account, size: buttonSize) }
         }
     }
 

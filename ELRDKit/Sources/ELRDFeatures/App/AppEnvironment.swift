@@ -31,6 +31,11 @@ public struct AppLaunchOptions: Equatable, Sendable {
         case spanOfControl, catering
         /// I-246: Gefahrgut nachschlagen.
         case hazmat
+        /// I-275: Kurzhilfe (Lage, Patient, Karte im Einsatz; Einsatzliste).
+        case help, helpPatient, helpMap, helpMissions
+
+        /// Schritt 171: Bildschirme, die im Einsatz mit offener Hilfe starten.
+        var opensWorkspaceHelp: Bool { [.help, .helpPatient, .helpMap].contains(self) }
 
         var isAlamos: Bool { [.alamosInbox, .alamosAlarm, .alamosImport, .alamosSettings, .alamosUpdate, .alamosUpdateReview].contains(self) }
 
@@ -38,18 +43,18 @@ public struct AppLaunchOptions: Equatable, Sendable {
         var needsMissions: Bool { ![.setup, .login].contains(self) }
 
         /// Bildschirme, die direkt im laufenden Beispieleinsatz starten.
-        var opensRunningMission: Bool { ![.setup, .login, .missions, .newMission, .newExercise, .statistics, .settings, .masterData, .onboarding].contains(self) && (!isAlamos || [.alamosUpdate, .alamosUpdateReview].contains(self)) }
+        var opensRunningMission: Bool { ![.setup, .login, .missions, .newMission, .newExercise, .statistics, .settings, .masterData, .onboarding, .helpMissions].contains(self) && (!isAlamos || [.alamosUpdate, .alamosUpdateReview].contains(self)) }
 
         /// Bereich, in dem der Arbeitsbereich startet.
         var initialWorkspaceSection: WorkspaceSection {
             if [.patients, .patientTiles, .transportBoard, .whereabouts].contains(self) || opensPatient { return .patients }
-            if [.map, .mapCollapsed, .mapTopo, .mapObject, .mapDrawing, .mapSigns, .mapPath, .mapExport, .mapPoster].contains(self) { return .map }
+            if [.map, .mapCollapsed, .mapTopo, .mapObject, .mapDrawing, .mapSigns, .mapPath, .mapExport, .mapPoster, .helpMap].contains(self) { return .map }
             if [.journal, .journalEntry, .journalNew, .protocolLog, .missionTimeline, .debrief].contains(self) { return .journal }
             return [.sections, .addUnit, .addPlaceholder, .replacePlaceholder].contains(self) ? .organisation : .overview
         }
 
         /// Bildschirme, die direkt einen Patienten öffnen.
-        var opensPatient: Bool { [.patientDetail, .injuries, .unitPicker, .triageGuide, .patientMerge, .patientDetailPerson, .patientDetailCondition, .patientDetailTransport].contains(self) }
+        var opensPatient: Bool { [.patientDetail, .helpPatient, .injuries, .unitPicker, .triageGuide, .patientMerge, .patientDetailPerson, .patientDetailCondition, .patientDetailTransport].contains(self) }
     }
 
     public let demoScreen: DemoScreen?

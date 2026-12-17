@@ -34,6 +34,8 @@ struct MissionListView: View {
     @State private var showsPersonSearch = false
     /// Schritt 102.
     @State private var pendingAnonymize: MissionSummary?
+    /// Schritt 171: Kurzhilfe zur Einsatzliste.
+    @State private var showsHelp = AppLaunchOptions.current.demoScreen == .helpMissions
     @Environment(CloudSyncCoordinator.self) private var cloud: CloudSyncCoordinator?
     @Environment(AppSettingsStore.self) private var appSettings: AppSettingsStore?
     /// Schritt 140: Einsätze aus Alamos FE2.
@@ -89,6 +91,9 @@ struct MissionListView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    HelpButton(size: TouchTarget.minimum, color: .accentColor) { showsHelp = true }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Einsatz aus Datei öffnen …", systemImage: "doc") { showsImporter = true }
                         Button("Einsatz von Gerät in der Nähe übernehmen …", systemImage: "arrow.triangle.2.circlepath") { showsNearby = true }
@@ -124,6 +129,14 @@ struct MissionListView: View {
                 // Die Navigationsleiste ist niedriger als 44 pt – ein größerer Kreis würde oben und unten abgeschnitten.
                 ToolbarItem(placement: .topBarTrailing) { AccountAvatarMenu(account: account, size: 34) }
             }
+        }
+        .sheet(isPresented: $showsHelp) {
+            HelpSheet(
+                topic: .missions,
+                topics: [.missions] + HelpTopic.workspaceTopics,
+                onStartTutorial: model.canCreate ? startTutorial : nil
+            )
+            .largeSheet()
         }
         .sheet(isPresented: $showsSettings) {
             SettingsView(masterData: masterData, isAdmin: isAdmin, initialPage: initialSettingsPage) { showsSettings = false }
